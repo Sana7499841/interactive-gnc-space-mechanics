@@ -1,0 +1,1436 @@
+<!DOCTYPE html><html lang="en"><head><meta charset="UTF-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>Problem 12.04 — UKF vs EKF</title><link rel="stylesheet" href="styles.css"><script src="https://cdn.plot.ly/plotly-2.30.0.min.js"></script><script>window.MathJax={tex:{inlineMath:[['\\(','\\)']],displayMath:[['\\[','\\]']]}};</script><script defer src="https://cdn.jsdelivr.net/npm/mathjax@3/es5/tex-mml-chtml.js"></script><style>*{box-sizing:border-box}html{scroll-behavior:smooth}body{margin:0;background:#f5f8fd;color:#17243a;font:17px/1.75 Arial,sans-serif}.problem-hero{background:linear-gradient(120deg,#103e85,#2563eb);color:white;padding:64px 22px}.problem-hero-inner{max-width:1100px;margin:auto}.problem-hero h1{font:700 clamp(32px,4vw,49px)/1.2 Georgia,serif;color:white;margin:10px 0}.problem-hero p{max-width:850px;font-size:19px;color:#eaf2ff}.eyebrow{font-size:13px;letter-spacing:2px;text-transform:uppercase;font-weight:bold;color:#bfdbfe}.page-main{max-width:1100px;margin:auto;padding:30px 20px 60px}.content-card,.interactive-card,.top-nav-card{background:white;border:1px solid #e0e9f7;border-radius:22px;padding:30px;margin:22px 0;box-shadow:0 8px 30px #173e7510}.interactive-card{border-top:5px solid #2563eb}h2,h3,h4{font-family:Georgia,serif;color:#143e7d;line-height:1.3}h2{font-size:29px}h3{font-size:25px;margin:8px 0 18px}.section-label{display:inline-block;text-transform:uppercase;font-size:12px;letter-spacing:1.6px;font-weight:800;color:#2563eb}.lead{font-size:19px;color:#334b6b}.subtopic-nav{display:flex;flex-wrap:wrap;gap:10px}.mini-pill{display:inline-block;background:#eef5ff;color:#1d4ed8;border:1px solid #bfdbfe;border-radius:30px;padding:9px 15px;text-decoration:none;font-weight:700;font-size:14px}.mini-pill:hover,.back-link:hover{background:#2563eb;color:white}.roadmap-grid,.three-col,.controls,.metrics{display:grid;grid-template-columns:repeat(auto-fit,minmax(220px,1fr));gap:16px}.roadmap-item,.concept-box,.metric{padding:18px;background:#f2f7ff;border:1px solid #dce9fc;border-radius:15px}.roadmap-item strong,.concept-box strong{color:#174b9c}.math-block{background:#f1f6ff;border:1px solid #d8e7ff;border-radius:14px;padding:20px;margin:16px 0;overflow:auto;text-align:center;font-size:19px}.callout{padding:17px 20px;border-radius:12px;margin:18px 0;border-left:5px solid}.callout.good{background:#ecfdf5;border-color:#10b981}.callout.warn{background:#fff7e6;border-color:#f59e0b}.callout.bad{background:#fff1f2;border-color:#e11d48}.controls label{display:block;font-size:14px;font-weight:700;color:#1e4078;margin-bottom:6px}.controls input,.controls select{width:100%;border:1px solid #bcd0ec;border-radius:9px;padding:11px;font:inherit;background:#fff}.button-row{display:flex;gap:10px;flex-wrap:wrap;margin:18px 0}button{background:#2563eb;color:white;border:0;border-radius:10px;padding:12px 18px;font-weight:700;cursor:pointer;font-size:15px}button.ghost{background:#eaf2ff;color:#1d4ed8}.metric b{display:block;font-size:24px;color:#123e83}.plot{height:370px;width:100%}.plot-grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(360px,1fr));gap:14px}.plot-grid .plot{height:350px}table{width:100%;border-collapse:collapse;background:white}th,td{border-bottom:1px solid #e2eaf5;padding:12px;text-align:left}th{background:#eef5ff;color:#17417d}.table-wrap{overflow-x:auto}details{border:1px solid #dce8f8;border-radius:12px;padding:14px 18px;margin:12px 0}summary{font-weight:700;cursor:pointer;color:#17417d}pre{background:#121b2e;color:#e9f3ff;padding:22px;border-radius:15px;overflow:auto;font-size:13px;line-height:1.55}code{font-family:Consolas,monospace}.snippet-note{color:#526581;font-size:14px}.back-link-row{text-align:center;margin:40px 0}.back-link{background:#eff6ff;color:#1d4ed8;padding:12px 20px;border:1px solid #bfdbfe;border-radius:30px;text-decoration:none;font-weight:700}.site-footer{text-align:center;color:#64748b;padding:20px}.hidden{display:none}@media(max-width:650px){.content-card,.interactive-card{padding:19px}.plot-grid{display:block}.problem-hero{padding:42px 20px}}
+.plot-grid{grid-template-columns:repeat(auto-fit,minmax(min(100%,440px),1fr))}.plot-grid .plot,.plot{height:420px;min-width:0}.chart-wrap{min-width:0}.chart-wrap h4{text-align:center;margin:12px 0 0}.status-grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(180px,1fr));gap:12px}.math-block{overflow:auto} .controls>div{min-width:0}</style></head><body><header class="problem-hero"><div class="problem-hero-inner"><h1>Problem 12.04 — Unscented Kalman Filter vs EKF</h1><p>Advanced Control &amp; Estimation · Interactive spacecraft relative-navigation laboratory. Learn why nonlinear measurements challenge covariance propagation, then compare EKF and UKF on identical range-bearing observations.</p></div></header><main class="page-main"><section class="top-nav-card"><nav class="subtopic-nav"><a class="mini-pill" href="#roadmap">Roadmap</a><a class="mini-pill" href="#part-a">Part A</a><a class="mini-pill" href="#part-b">Part B</a><a class="mini-pill" href="#part-c">Part C</a><a class="mini-pill" href="#part-d">Part D</a><a class="mini-pill" href="#part-e">Part E</a><a class="mini-pill" href="#part-f">Part F</a><a class="mini-pill" href="#part-g">Part G</a><a class="mini-pill" href="#snippets">Code</a><a class="mini-pill" href="#takeaway">Takeaway</a></nav></section><section class="content-card" id="roadmap"><span class="section-label">Problem roadmap</span><h3>One mission, seven connected lessons</h3><div class="roadmap-grid"><div class="roadmap-item"><strong>A · Mission and sensors</strong><p>Range and bearing are nonlinear observations of relative Cartesian position.</p></div><div class="roadmap-item"><strong>B · Mathematical model</strong><p>Specify states, process covariance, sensor covariance, and frame conventions.</p></div><div class="roadmap-item"><strong>C · EKF</strong><p>Use Jacobians and a Joseph-form covariance update.</p></div><div class="roadmap-item"><strong>D · UKF</strong><p>Transform nine sigma points and use circular bearing statistics.</p></div><div class="roadmap-item"><strong>E · Worked example</strong><p>Compute range, bearing, Jacobian and innovation.</p></div><div class="roadmap-item"><strong>F · Interactive experiments</strong><p>Vary uncertainty, noise, geometry and sensor outages.</p></div><div class="roadmap-item"><strong>G · Validation</strong><p>Compare RMS error, NIS, NEES and covariance behaviour.</p></div></div></section><section class="content-card" id="part-a"><span class="section-label">Part A — Mission scenario</span><h3>Estimating a chaser's relative position from range and bearing</h3><p>A chaser spacecraft approaches a target. The sensor reports distance and line-of-sight bearing, not Cartesian coordinates. Both estimators start from the same imperfect state estimate and receive exactly the same deterministic synthetic observations.</p><div class="callout"><strong>Mission question:</strong> Does propagating sigma points through the nonlinear measurement function improve navigation estimates compared with local Jacobian linearization?</div><p>The simulation uses a planar target-centred frame, a constant-velocity propagation model with stochastic acceleration, and a stationary reference origin. It is a focused nonlinear-measurement experiment, <strong>not</strong> a complete HCW, camera, or 6-DOF RPO model.</p></section><section class="content-card" id="part-b"><span class="section-label">Part B — Governing equations</span><h3>State-space model and nonlinear observation</h3><div class="math-block">\[\mathbf{x}=[x,\ y,\ v_x,\ v_y]^T,\qquad \mathbf{x}_{k+1}=F\mathbf{x}_k+\mathbf{w}_k\]\[F=\begin{bmatrix}1&0&\Delta t&0\\0&1&0&\Delta t\\0&0&1&0\\0&0&0&1\end{bmatrix}\]</div><p>Process noise represents uncertain acceleration. For white acceleration spectral density \(q_a\), each axis has position-velocity covariance block \(q_a\begin{bmatrix}\Delta t^3/3&\Delta t^2/2\\\Delta t^2/2&\Delta t\end{bmatrix}\). The observation is</p><div class="math-block">\[h(\mathbf{x})=\begin{bmatrix}\sqrt{x^2+y^2}\\\operatorname{atan2}(y,x)\end{bmatrix},\qquad R=\operatorname{diag}(\sigma_r^2,\sigma_\beta^2).\]</div><div class="callout warn"><strong>Units matter:</strong> Angular uncertainty is converted from degrees to radians before forming \(R\). Angle residuals must be wrapped to \((-\pi,\pi]\). The sensor is singular at zero range.</div></section><section class="content-card" id="part-c"><span class="section-label">Part C — Extended Kalman Filter</span><h3>Linearize the measurement at the predicted state</h3><div class="math-block">\[\hat x^-=F\hat x^+,\quad P^-=FP^+F^T+Q\]\[H=\begin{bmatrix}x/r&y/r&0&0\\-y/r^2&x/r^2&0&0\end{bmatrix}\]\[\nu=z-h(\hat x^-),\quad S=HP^-H^T+R,\quad K=P^-H^TS^{-1}\]\[\hat x^+=\hat x^-+K\nu,\quad P^+=(I-KH)P^-(I-KH)^T+KRK^T.\]</div><p>The Joseph covariance update helps preserve symmetry and positive semidefiniteness in finite precision. The bearing component of \(\nu\) is wrapped before applying the gain.</p></section><section class="content-card" id="part-d"><span class="section-label">Part D — Unscented Kalman Filter</span><h3>Propagate uncertainty through nonlinear measurements</h3><p>With four states, the scaled unscented transform constructs nine sigma points from the predicted mean and covariance. Each point is evaluated through the exact range-bearing measurement function.</p><div class="math-block">\[\lambda=\alpha^2(n+\kappa)-n,\quad \chi_0=\hat x,\quad \chi_{i, i+n}=\hat x\pm[\sqrt{(n+\lambda)P}]_i\]\[\bar z=\sum_iW_i^{(m)}h(\chi_i),\quad S=\sum_iW_i^{(c)}\delta z_i\delta z_i^T+R\]\[P_{xz}=\sum_iW_i^{(c)}(\chi_i-\hat x)\delta z_i^T,\quad K=P_{xz}S^{-1}.\]</div><p>The bearing mean is computed with weighted sine and cosine, and all bearing deviations are wrapped. The implementation below uses a linear state prediction shared by both filters, so their difference is isolated to the nonlinear measurement update.</p><div class="callout"><strong>Interpretation:</strong> The UKF approximates transformed moments without calculating a measurement Jacobian. It does not guarantee superior accuracy or consistency for every geometry and tuning choice.</div></section><section class="content-card" id="part-e"><span class="section-label">Part E — Worked numerical example</span><h3>From Cartesian prediction to sensor innovation</h3><p>At predicted position \((100,20)\) m, the sensor model gives:</p><div class="math-block">\[r=\sqrt{100^2+20^2}=101.9804\ \mathrm m,\qquad \beta=\tan^{-1}(20/100)=11.3099^\circ\]\[H=\begin{bmatrix}0.98058&0.19612&0&0\\-0.0019231&0.0096154&0&0\end{bmatrix}\]</div><p>For measured \((102.5\ \mathrm m,11.8^\circ)\), the innovation is approximately \((0.5196\ \mathrm m,0.4901^\circ)\). The actual state correction also depends on prior covariance and measurement uncertainty; the innovation alone does not determine it.</p></section><section class="interactive-card" id="part-f"><span class="section-label">Part F — Interactive laboratory</span><h3>Run EKF and UKF on the same synthetic mission</h3><p>Choose a scenario or change parameters. Results are reproducible for a given random seed. A sensor dropout skips measurement updates for both estimators; process uncertainty continues to accumulate.</p><div class="controls"><div class="control-group"><label for="scenario">Experiment preset</label><select id="scenario"><option value="nominal">A · Nominal approach</option><option value="uncertain">B · Large initial uncertainty</option><option value="bearing">C · Noisy bearing</option><option value="offaxis">D · Off-axis geometry</option><option value="dropout">E · Sensor dropout</option><option value="mismatch">F · Process-noise mismatch</option></select></div><div class="control-group"><label for="steps">Number of measurements</label><input id="steps" type="number" min="20" max="500" value="140"></div><div class="control-group"><label for="dt">Measurement interval (s)</label><input id="dt" type="number" min="0.1" max="10" step="0.1" value="1"></div><div class="control-group"><label for="rangeNoise">Range noise σ (m)</label><input id="rangeNoise" type="number" min="0.01" max="30" step="0.1" value="1.5"></div><div class="control-group"><label for="bearingNoise">Bearing noise σ (deg)</label><input id="bearingNoise" type="number" min="0.01" max="20" step="0.1" value="0.8"></div><div class="control-group"><label for="priorPos">Initial position σ (m)</label><input id="priorPos" type="number" min="0.1" max="150" value="12"></div><div class="control-group"><label for="priorVel">Initial velocity σ (m/s)</label><input id="priorVel" type="number" min="0.01" max="3" step="0.05" value="0.35"></div><div class="control-group"><label for="y0">Initial lateral position (m)</label><input id="y0" type="number" min="-250" max="250" value="35"></div><div class="control-group"><label for="accel">True acceleration noise (m/s²/√Hz)</label><input id="accel" type="number" min="0" max="0.05" step="0.001" value="0.006"></div><div class="control-group"><label for="qfactor">Assumed Q multiplier</label><input id="qfactor" type="number" min="0.01" max="20" step="0.1" value="1"></div><div class="control-group"><label for="dropStart">Dropout start step (0 = off)</label><input id="dropStart" type="number" min="0" max="450" value="0"></div><div class="control-group"><label for="dropLength">Dropout length (steps)</label><input id="dropLength" type="number" min="0" max="200" value="20"></div><div class="control-group"><label for="alpha">UKF α (sigma-point spread)</label><input id="alpha" type="number" min="0.1" max="1" step="0.05" value="0.7"></div><div class="control-group"><label for="seed">Random seed</label><input id="seed" type="number" min="1" max="999999" value="1204"></div></div><div class="button-row"><button id="run">Run both filters</button><button id="reset" class="ghost">Reset defaults</button></div><p id="status" role="status">Ready to simulate.</p><div class="status-grid"><div class="metric">EKF position RMSE<strong id="ekfRmse">—</strong></div><div class="metric">UKF position RMSE<strong id="ukfRmse">—</strong></div><div class="metric">EKF mean NIS<strong id="ekfNis">—</strong></div><div class="metric">UKF mean NIS<strong id="ukfNis">—</strong></div></div><div id="trajectory" class="plot"></div><div id="position" class="plot"></div><div id="velocity" class="plot"></div><div id="sigma" class="plot"></div><div id="nis" class="plot"></div><div id="nees" class="plot"></div></section><section class="content-card" id="part-g"><span class="section-label">Part G — Verification and interpretation</span><h3>Are the filters accurate, numerically valid, and statistically consistent?</h3><div id="checks" class="callout">Run the experiment to populate checks.</div><div class="table-wrap"><table><thead><tr><th>Diagnostic</th><th>Purpose</th><th>Interpretation</th></tr></thead><tbody><tr><td>Position / velocity RMSE</td><td>Estimation accuracy</td><td>Compare against the same simulated truth</td></tr><tr><td>NIS</td><td>Innovation consistency</td><td>For 2D measurements, expectation is 2 under correct assumptions</td></tr><tr><td>NEES</td><td>State-covariance consistency</td><td>For four states, expectation is 4 under correct assumptions</td></tr><tr><td>Covariance positive definiteness</td><td>Numerical health</td><td>Necessary, not sufficient, for correct uncertainty</td></tr><tr><td>Dropout response</td><td>Navigation resilience</td><td>Uncertainty grows without observations</td></tr></tbody></table></div><p>One simulation run can show the NIS and NEES trajectories, but cannot establish ensemble consistency. A statistically defensible filter comparison should repeat the experiment over many independent noise realizations and compare appropriate chi-square confidence bounds.</p><details><summary>Why can the EKF fail for highly nonlinear measurements?</summary><p>The EKF uses a first-order approximation about the predicted mean. If the covariance spans a region where the sensor geometry changes strongly, the linear approximation can distort predicted measurement statistics.</p></details><details><summary>Why might UKF and EKF give almost identical results?</summary><p>With small uncertainty and nearly linear local geometry, both methods may approximate the transformed measurement statistics closely.</p></details><details><summary>What does a sensor dropout mean?</summary><p>No measurement update is performed. Both filters propagate state and covariance through the motion model, so uncertainty normally grows until measurements resume.</p></details><details><summary>What is missing for operational spacecraft navigation?</summary><p>Full HCW or nonlinear orbital dynamics, time synchronization, 3D line-of-sight geometry, camera projection, sensor biases, calibration, attitude uncertainty, observability analysis, data association, outlier rejection, and flight-software numerical safeguards.</p></details></section><section class="content-card" id="snippets"><span class="section-label">Python / MATLAB implementation</span><h3>Translate the browser experiment into engineering tools</h3><p>These compact examples show the key nonlinear measurement and innovation operations; a complete implementation must also propagate covariances, compute gains, and validate positive definiteness.</p><h4>Python — measurement model and wrapped innovation</h4><pre><code>import numpy as np
+
+def h(x):
+    px, py = x[:2]
+    return np.array([np.hypot(px, py), np.arctan2(py, px)])
+
+def wrap(a):
+    return (a + np.pi) % (2*np.pi) - np.pi
+
+def innovation(z, x_pred):
+    nu = z - h(x_pred)
+    nu[1] = wrap(nu[1])
+    return nu
+
+# EKF: form H at x_pred; use Joseph covariance update.
+# UKF: propagate 2*n+1 sigma points through h(x).
+# Use circular mean for sigma-point bearings.</code></pre><h4>MATLAB — sensor Jacobian</h4><pre><code>function [z,H] = rangeBearing(x)
+    px = x(1); py = x(2);
+    r2 = px^2 + py^2;
+    assert(r2 > 1e-12, 'Range singularity');
+    r = sqrt(r2);
+    z = [r; atan2(py,px)];
+    H = [px/r, py/r, 0, 0;
+        -py/r2, px/r2, 0, 0];
+end
+
+% Wrap innovation angle:
+% nu(2) = atan2(sin(nu(2)), cos(nu(2)));</code></pre></section><section class="content-card" id="takeaway"><span class="section-label">Engineering takeaway</span><h3>Nonlinear filtering is about propagating uncertainty, not just a best estimate</h3><div class="three-col"><div class="concept-box"><strong>1 · EKF is local</strong><p>Jacobian linearization is efficient but sensitive to the local approximation.</p></div><div class="concept-box"><strong>2 · UKF transforms points</strong><p>Sigma-point statistics can better capture nonlinear effects, at added computational cost.</p></div><div class="concept-box"><strong>3 · Consistency is essential</strong><p>Small errors do not prove a filter's covariance is trustworthy.</p></div></div><div class="callout good"><strong>Final insight:</strong> Choose EKF or UKF by demonstrated accuracy, consistency, robustness, runtime and numerical reliability under mission-relevant conditions—not by the algorithm name alone.</div></section><div class="back-link-row"><a href="problems.html" class="back-link">← Back to Problem Bank</a></div><section class="content-card" id="full-theory"><span class="section-label">Complete theoretical reference</span><h1><strong>Problem 12.04 — Unscented Kalman Filter vs Extended Kalman Filter (UKF vs EKF)</strong></h1>
+<p><strong>Domain:</strong> Advanced Control &amp; Estimation<br />
+<strong>Application:</strong> Spacecraft Navigation, Orbit Determination, Rendezvous and Proximity Operations, and Nonlinear State Estimation.</p>
+<p>The objective of this interactive engineering problem is to understand, derive, implement, compare, and validate two widely used nonlinear state-estimation techniques: the Extended Kalman Filter (EKF) and the Unscented Kalman Filter (UKF).</p>
+<p>Rather than simply comparing their mathematical formulations, we will investigate why their estimation performance differs, how uncertainty propagates through nonlinear systems, under what conditions either filter becomes inconsistent, and how an engineer should select an estimator for an actual spacecraft mission.</p>
+<h1><strong>Part A — Fundamental understanding</strong></h1>
+<h2><strong>1. Why do spacecraft require nonlinear state estimation?</strong></h2>
+<p>A spacecraft cannot directly measure every state required by its Guidance, Navigation and Control system.</p>
+<p>For example, during rendezvous and proximity operations, a chaser spacecraft may need to determine the target's relative position, relative velocity, orientation, angular velocity, and associated uncertainties.</p>
+<p>However, its sensors may provide only indirect measurements.</p>
+<table>
+<thead>
+<tr>
+  <th>Sensor</th>
+  <th>Direct measurement</th>
+  <th>Information to be estimated</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+  <td>GNSS receiver</td>
+  <td>Pseudorange, Doppler, carrier phase or navigation solution</td>
+  <td>Position and velocity</td>
+</tr>
+<tr>
+  <td>Camera</td>
+  <td>Image features, line of sight or processed pose</td>
+  <td>Relative position and attitude</td>
+</tr>
+<tr>
+  <td>LiDAR</td>
+  <td>Range, point cloud</td>
+  <td>Relative position and pose</td>
+</tr>
+<tr>
+  <td>Gyroscope</td>
+  <td>Angular velocity with bias and noise</td>
+  <td>True angular velocity and bias</td>
+</tr>
+<tr>
+  <td>Accelerometer</td>
+  <td>Specific force</td>
+  <td>Velocity and position through propagation</td>
+</tr>
+<tr>
+  <td>Star tracker</td>
+  <td>Attitude measurement</td>
+  <td>Attitude and associated uncertainty</td>
+</tr>
+<tr>
+  <td>Ground radar</td>
+  <td>Range, range rate, azimuth, elevation</td>
+  <td>Orbital state</td>
+</tr>
+<tr>
+  <td>Optical telescope</td>
+  <td>Angular observations</td>
+  <td>Orbit and orbital uncertainty</td>
+</tr>
+</tbody>
+</table>
+<p>The relationship between these measurements and the required spacecraft states is frequently nonlinear.</p>
+<p>A general nonlinear stochastic system is represented as</p>
+<p>\[ \mathbf{x}_{k+1} =f(\mathbf{x}_k,\mathbf{u}_k)+\mathbf{w}_k \]</p>
+<p>\[ \mathbf{z}_k=h(\mathbf{x}_k)+\mathbf{v}_k \]</p>
+<p>where:</p>
+<table>
+<thead>
+<tr>
+  <th>Symbol</th>
+  <th>Physical meaning</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+  <td>\\(\mathbf{x}_k\\)</td>
+  <td>True system state</td>
+</tr>
+<tr>
+  <td>\\(\hat{\mathbf{x}}_k\\)</td>
+  <td>Estimated system state</td>
+</tr>
+<tr>
+  <td>\\(\mathbf{u}_k\\)</td>
+  <td>Known control input</td>
+</tr>
+<tr>
+  <td>\\(f(\cdot)\\)</td>
+  <td>Nonlinear state-transition function</td>
+</tr>
+<tr>
+  <td>\\(h(\cdot)\\)</td>
+  <td>Nonlinear measurement function</td>
+</tr>
+<tr>
+  <td>\\(\mathbf{z}_k\\)</td>
+  <td>Sensor measurement</td>
+</tr>
+<tr>
+  <td>\\(\mathbf{w}_k\\)</td>
+  <td>Process noise</td>
+</tr>
+<tr>
+  <td>\\(\mathbf{v}_k\\)</td>
+  <td>Measurement noise</td>
+</tr>
+<tr>
+  <td>\\(Q_k\\)</td>
+  <td>Process-noise covariance</td>
+</tr>
+<tr>
+  <td>\\(R_k\\)</td>
+  <td>Measurement-noise covariance</td>
+</tr>
+<tr>
+  <td>\\(P_k\\)</td>
+  <td>State-estimation error covariance</td>
+</tr>
+</tbody>
+</table>
+<p>Both EKF and UKF attempt to estimate the state and its uncertainty from these nonlinear relationships.</p>
+<h2><strong>2. Understanding the difference between KF, EKF and UKF</strong></h2>
+<p>Conceptual illustration of uncertainty propagation. The UKF approximates transformed moments; it does not reconstruct the complete nonlinear probability distribution.</p>
+<table>
+<thead>
+<tr>
+  <th>Characteristic</th>
+  <th>KF</th>
+  <th>EKF</th>
+  <th>UKF</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+  <td>System model</td>
+  <td>Linear</td>
+  <td>Nonlinear</td>
+  <td>Nonlinear</td>
+</tr>
+<tr>
+  <td>Measurement model</td>
+  <td>Linear</td>
+  <td>Nonlinear</td>
+  <td>Nonlinear</td>
+</tr>
+<tr>
+  <td>Jacobian required</td>
+  <td>No</td>
+  <td>Yes</td>
+  <td>No</td>
+</tr>
+<tr>
+  <td>Sigma points</td>
+  <td>No</td>
+  <td>No</td>
+  <td>Yes</td>
+</tr>
+<tr>
+  <td>Uncertainty propagation</td>
+  <td>Exact for linear transformations</td>
+  <td>First-order approximation</td>
+  <td>Unscented transformation</td>
+</tr>
+<tr>
+  <td>Computational demand</td>
+  <td>Generally low</td>
+  <td>Model dependent</td>
+  <td>Model dependent, often higher</td>
+</tr>
+<tr>
+  <td>Strong nonlinearities</td>
+  <td>Unsuitable without reformulation</td>
+  <td>Can lose accuracy</td>
+  <td>Often better moment approximation</td>
+</tr>
+<tr>
+  <td>Divergence possible</td>
+  <td>Yes, under incorrect assumptions</td>
+  <td>Yes</td>
+  <td>Yes</td>
+</tr>
+<tr>
+  <td>Spacecraft application</td>
+  <td>Linear navigation</td>
+  <td>Navigation and attitude estimation</td>
+  <td>Nonlinear navigation and estimation</td>
+</tr>
+</tbody>
+</table>
+<p>The fundamental distinction is that the EKF approximates the nonlinear function locally, whereas the UKF approximates the input probability distribution using deterministic sigma points and propagates them through the nonlinear function.</p>
+<h1><strong>Part B — Interactive understanding of nonlinear uncertainty propagation</strong></h1>
+<h2><strong>3. Why linearization introduces estimation errors</strong></h2>
+<p>Consider a scalar random variable</p>
+<p>\[ x\sim\mathcal N(\mu,\sigma^2) \]</p>
+<p>and the nonlinear transformation</p>
+<p>\[ y=x^2. \]</p>
+<p>The exact transformed mean is</p>
+<p>\[ E[y]=\mu^2+\sigma^2. \]</p>
+<p>The EKF approximation evaluates the nonlinear function at the mean:</p>
+<p>\[ \hat y_{\mathrm{EKF}}=\mu^2. \]</p>
+<p>Therefore, the EKF misses the contribution of the input variance to the transformed mean.</p>
+<p>For this example, the exact transformed variance is</p>
+<p>\[ \operatorname{Var}(y)=4\mu^2\sigma^2+2\sigma^4. \]</p>
+<p>The first-order EKF approximation gives</p>
+<p>\[ P_y^{\mathrm{EKF}}=4\mu^2\sigma^2. \]</p>
+<h3><strong>Interactive Experiment A — Nonlinear transformation</strong></h3>
+<p>Change the input mean and standard deviation and observe how the EKF approximation differs from the exact solution and the unscented transformation.</p>
+<p>Input mean, μ</p>
+<h3><strong>2.00</strong></h3>
+<p>Standard deviation, σ</p>
+<h3><strong>1.00</strong></h3>
+<p>Transformed sigma points</p>
+<p>Exact transformed mean</p>
+<table>
+<thead>
+<tr>
+  <th>Method</th>
+  <th>Mean</th>
+  <th>Variance</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+  <td>Exact</td>
+  <td>5.0000</td>
+  <td>18.0000</td>
+</tr>
+<tr>
+  <td>EKF</td>
+  <td>4.0000</td>
+  <td>16.0000</td>
+</tr>
+<tr>
+  <td>UKF</td>
+  <td>5.0000</td>
+  <td>18.0000</td>
+</tr>
+</tbody>
+</table>
+<p>EKF mean error</p>
+<h1><strong>1.000</strong></h1>
+<p>EKF variance error</p>
+<h1><strong>2.000</strong></h1>
+<p>Test zero-mean caseTest small uncertaintyReset parametersThe scalar UKF uses α = 1, β = 2 and κ = 0. These parameters reproduce the exact first two transformed moments for this particular quadratic example.</p>
+<h3><strong>Engineering interpretation</strong></h3>
+<p>Set the input mean to zero and the standard deviation to one.</p>
+<p>The EKF predicts</p>
+<p>\[ \hat y_{\mathrm{EKF}}=0,\qquad P_y^{\mathrm{EKF}}=0. \]</p>
+<p>However, the exact transformed statistics are</p>
+<p>\[ E[y]=1,\qquad \operatorname{Var}(y)=2. \]</p>
+<p>This demonstrates how first-order linearization can completely miss uncertainty when the local derivative is zero.</p>
+<p>Similar effects can occur in nonlinear spacecraft measurement geometry and orbital uncertainty propagation.</p>
+<h1><strong>Part C — Spacecraft mission scenario</strong></h1>
+<h2><strong>4. Relative navigation during rendezvous</strong></h2>
+<p>Consider a chaser spacecraft approaching a target spacecraft using a range and bearing navigation sensor.</p>
+<p>The target is located at the origin of the relative coordinate frame. The navigation system estimates the chaser's relative position and velocity.</p>
+<p>Two-dimensional target-centred relative-navigation geometry, with range, bearing and estimated position uncertainty.</p>
+<p>The spacecraft receives noisy measurements rather than the exact Cartesian state.</p>
+<p>The navigation problem is to reconstruct the relative state and provide uncertainty information to the guidance and control system.</p>
+<h2><strong>5. Baseline mission parameters</strong></h2>
+<p>The following parameters are selected for an illustrative engineering simulation.</p>
+<table>
+<thead>
+<tr>
+  <th>Parameter</th>
+  <th>Baseline value</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+  <td>Initial relative position</td>
+  <td>[100, 20] m</td>
+</tr>
+<tr>
+  <td>Initial relative velocity</td>
+  <td>[−0.15, −0.02] m/s</td>
+</tr>
+<tr>
+  <td>Initial position-estimation error</td>
+  <td>[15, −10] m</td>
+</tr>
+<tr>
+  <td>Initial velocity-estimation error</td>
+  <td>[0.05, −0.03] m/s</td>
+</tr>
+<tr>
+  <td>Initial position uncertainty, 1σ</td>
+  <td>15 m per axis</td>
+</tr>
+<tr>
+  <td>Initial velocity uncertainty, 1σ</td>
+  <td>0.1 m/s per axis</td>
+</tr>
+<tr>
+  <td>Range measurement noise, 1σ</td>
+  <td>0.2 m</td>
+</tr>
+<tr>
+  <td>Bearing measurement noise, 1σ</td>
+  <td>0.2°</td>
+</tr>
+<tr>
+  <td>Measurement update frequency</td>
+  <td>5 Hz</td>
+</tr>
+<tr>
+  <td>Propagation timestep</td>
+  <td>0.2 s</td>
+</tr>
+<tr>
+  <td>Simulation duration</td>
+  <td>300 s</td>
+</tr>
+<tr>
+  <td>UKF alpha</td>
+  <td>0.5</td>
+</tr>
+<tr>
+  <td>UKF beta</td>
+  <td>2</td>
+</tr>
+<tr>
+  <td>UKF kappa</td>
+  <td>0</td>
+</tr>
+<tr>
+  <td>Monte Carlo trials</td>
+  <td>100–500</td>
+</tr>
+</tbody>
+</table>
+<p>These are educational assumptions rather than specifications of a particular flight sensor.</p>
+<h1><strong>Part D — Mathematical modelling</strong></h1>
+<h2><strong>6. Relative-navigation state vector</strong></h2>
+<p>The state vector contains four states:</p>
+<p>\[ \mathbf{x}= \begin{bmatrix} x\\\y\\\v_x\\\v_y \end{bmatrix}. \]</p>
+<p>The continuous-time relative-motion model is</p>
+<p>\[ \dot x=v_x \]</p>
+<p>\[ \dot y=v_y \]</p>
+<p>\[ \dot v_x=a_x \]</p>
+<p>\[ \dot v_y=a_y. \]</p>
+<p>In matrix form,</p>
+<p>\[ \dot{\mathbf{x}}=A\mathbf{x}+B\mathbf{a} \]</p>
+<p>where</p>
+<p>\[ A= \begin{bmatrix} 0&amp;0&amp;1&amp;0\\\ 0&amp;0&amp;0&amp;1\\\ 0&amp;0&amp;0&amp;0\\\ 0&amp;0&amp;0&amp;0 \end{bmatrix} \]</p>
+<p>and</p>
+<p>\[ B= \begin{bmatrix} 0&amp;0\\\ 0&amp;0\\\ 1&amp;0\\\ 0&amp;1 \end{bmatrix}. \]</p>
+<p>For the initial learning experiment, we use a constant-velocity model with stochastic acceleration.</p>
+<h2><strong>7. Discrete state-transition model</strong></h2>
+<p>For a timestep \\(\Delta t\\),</p>
+<p>\[ \mathbf{x}_{k+1}=F\mathbf{x}_k+G\mathbf{a}_k \]</p>
+<p>where</p>
+<p>\[ F= \begin{bmatrix} 1&amp;0&amp;\Delta t&amp;0\\\ 0&amp;1&amp;0&amp;\Delta t\\\ 0&amp;0&amp;1&amp;0\\\ 0&amp;0&amp;0&amp;1 \end{bmatrix} \]</p>
+<p>and</p>
+<p>\[ G= \begin{bmatrix} \frac{\Delta t^2}{2}&amp;0\\\ 0&amp;\frac{\Delta t^2}{2}\\\ \Delta t&amp;0\\\ 0&amp;\Delta t \end{bmatrix}. \]</p>
+<p>For independent random acceleration samples with standard deviation \\(\sigma_a\\), the discrete process-noise covariance is</p>
+<p>\[ Q=G \begin{bmatrix} \sigma_a^2&amp;0\\\ 0&amp;\sigma_a^2 \end{bmatrix}G^T. \]</p>
+<p>Therefore,</p>
+<p>\[ Q=\sigma_a^2 \begin{bmatrix} \frac{\Delta t^4}{4}&amp;0&amp;\frac{\Delta t^3}{2}&amp;0\\\ 0&amp;\frac{\Delta t^4}{4}&amp;0&amp;\frac{\Delta t^3}{2}\\\ \frac{\Delta t^3}{2}&amp;0&amp;\Delta t^2&amp;0\\\ 0&amp;\frac{\Delta t^3}{2}&amp;0&amp;\Delta t^2 \end{bmatrix}. \]</p>
+<p>A continuous white-acceleration model would produce a different discretized covariance. These two noise formulations must not be confused.</p>
+<h2><strong>8. Nonlinear sensor measurement model</strong></h2>
+<p>The range measurement is</p>
+<p>\[ r=\sqrt{x^2+y^2}. \]</p>
+<p>The bearing measurement is</p>
+<p>\[ \beta=\operatorname{atan2}(y,x). \]</p>
+<p>Consequently,</p>
+<p>\[ h(\mathbf{x})= \begin{bmatrix} \sqrt{x^2+y^2}\\\ \operatorname{atan2}(y,x) \end{bmatrix}. \]</p>
+<p>The measurement-noise covariance is</p>
+<p>\[ R= \begin{bmatrix} \sigma_r^2&amp;0\\\ 0&amp;\sigma_\beta^2 \end{bmatrix}. \]</p>
+<p>For the baseline sensor:</p>
+<p>\[ \sigma_r=0.2\ \mathrm m \]</p>
+<p>\[ \sigma_\beta=0.2^\circ =0.00349066\ \mathrm{rad}. \]</p>
+<p>Thus,</p>
+<p>\[ R= \begin{bmatrix} 0.04&amp;0\\\ 0&amp;1.21847\times10^{-5} \end{bmatrix}. \]</p>
+<p>All angular quantities must be converted to radians internally.</p>
+<h2><strong>9. Interactive Experiment B — Sensor geometry and navigation sensitivity</strong></h2>
+<p>The accuracy of a range-bearing navigation system depends strongly on relative separation.</p>
+<p>For small bearing uncertainty, the approximate transverse position uncertainty is</p>
+<p>\[ \sigma_{\perp}\approx r\sigma_\beta. \]</p>
+<p>Relative range</p>
+<p>100.0 m</p>
+<p>Line-of-sight bearing</p>
+<p>25°</p>
+<p>Range noise (1σ)</p>
+<p>0.20 m</p>
+<p>Bearing noise (1σ)</p>
+<p>0.20°</p>
+<p>Range-normalized geometry with approximate 3σ uncertainty ellipse. Very small ellipse axes are enlarged for visibility.</p>
+<p>Relative x</p>
+<h2><strong>90.631 m</strong></h2>
+<p>Relative y</p>
+<h2><strong>42.262 m</strong></h2>
+<p>Radial uncertainty (1σ)</p>
+<h2><strong>0.2000 m</strong></h2>
+<p>Transverse uncertainty (1σ)</p>
+<h2><strong>0.3491 m</strong></h2>
+<p>Far rangeApproachClose rangeFinal approach</p>
+<p>For a constant bearing accuracy of 0.2°, the transverse uncertainty changes considerably with separation.</p>
+<p>0 m0.5 m1 m1.5 m2 m0150300450500</p>
+<table>
+<thead>
+<tr>
+  <th>Relative separation</th>
+  <th>Transverse uncertainty (1σ)</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+  <td>500 m</td>
+  <td>1.7453 m</td>
+</tr>
+<tr>
+  <td>100 m</td>
+  <td>0.3491 m</td>
+</tr>
+<tr>
+  <td>50 m</td>
+  <td>0.1745 m</td>
+</tr>
+<tr>
+  <td>15 m</td>
+  <td>0.0524 m</td>
+</tr>
+<tr>
+  <td>5 m</td>
+  <td>0.0175 m</td>
+</tr>
+<tr>
+  <td>0.5 m</td>
+  <td>0.00175 m</td>
+</tr>
+<tr>
+  <td>0.2 m</td>
+  <td>0.000698 m</td>
+</tr>
+</tbody>
+</table>
+<p>These values represent only the contribution of bearing noise. They do not represent the complete relative-navigation accuracy, which also depends on range noise, calibration, sensor geometry, dynamics, and estimator performance.</p>
+<h1><strong>Part E — Extended Kalman Filter</strong></h1>
+<h2><strong>10. EKF architecture</strong></h2>
+<h2><strong>11. EKF initialization</strong></h2>
+<p>The initial estimate is selected as</p>
+<p>\[ \hat{\mathbf{x}}_0= \begin{bmatrix} 115\\\10\\\\-0.10\\\\-0.05 \end{bmatrix}. \]</p>
+<p>The initial covariance is</p>
+<p>\[ P_0= \begin{bmatrix} 225&amp;0&amp;0&amp;0\\\ 0&amp;225&amp;0&amp;0\\\ 0&amp;0&amp;0.01&amp;0\\\ 0&amp;0&amp;0&amp;0.01 \end{bmatrix}. \]</p>
+<p>The covariance describes the assumed uncertainty of the estimate, not the actual estimation error itself.</p>
+<h2><strong>12. State prediction</strong></h2>
+<p>\[ \hat{\mathbf{x}}_k^- =f(\hat{\mathbf{x}}_{k-1}^+,\mathbf{u}_{k-1}). \]</p>
+<p>For our linear propagation model,</p>
+<p>\[ \hat{\mathbf{x}}_k^-=F\hat{\mathbf{x}}_{k-1}^+. \]</p>
+<h2><strong>13. Covariance prediction</strong></h2>
+<p>\[ P_k^-=F_kP_{k-1}^+F_k^T+Q_k. \]</p>
+<p>For a general nonlinear dynamic model,</p>
+<p>\[ F_k= \left. \frac{\partial f}{\partial\mathbf{x}} \right|_{\hat{\mathbf{x}}_{k-1}^+}. \]</p>
+<p>The EKF requires the state-transition Jacobian when the propagation model is nonlinear.</p>
+<h2><strong>14. Measurement Jacobian derivation</strong></h2>
+<p>The measurement function is</p>
+<p>\[ h(\mathbf{x})= \begin{bmatrix} r\\\\\beta \end{bmatrix}. \]</p>
+<p>For the range measurement,</p>
+<p>\[ \frac{\partial r}{\partial x}=\frac{x}{r} \]</p>
+<p>\[ \frac{\partial r}{\partial y}=\frac{y}{r}. \]</p>
+<p>For the bearing measurement,</p>
+<p>\[ \frac{\partial\beta}{\partial x} =-\frac{y}{r^2} \]</p>
+<p>\[ \frac{\partial\beta}{\partial y} =\frac{x}{r^2}. \]</p>
+<p>Therefore,</p>
+<p>\[ \boxed{ H= \begin{bmatrix} x/r&amp;y/r&amp;0&amp;0\\\ -y/r^2&amp;x/r^2&amp;0&amp;0 \end{bmatrix} } \]</p>
+<p>The Jacobian becomes singular at zero range. A practical estimator must detect invalid measurement geometry before evaluating it.</p>
+<h2><strong>15. Innovation calculation</strong></h2>
+<p>The measurement innovation is</p>
+<p>\[ \boldsymbol\nu_k= \mathbf{z}_k-h(\hat{\mathbf{x}}_k^-). \]</p>
+<p>For the bearing component, the residual must be wrapped:</p>
+<p>\[ \nu_\beta= \operatorname{atan2} (\sin\Delta\beta,\cos\Delta\beta). \]</p>
+<p>For example, if the predicted bearing is 179° and the measured bearing is −179°, the ordinary subtraction produces −358°.</p>
+<p>The correctly wrapped innovation is +2°.</p>
+<p>Failure to handle angular wrapping can cause an otherwise functional filter to produce a large incorrect correction.</p>
+<h2><strong>16. Innovation covariance and Kalman gain</strong></h2>
+<p>\[ S_k=H_kP_k^-H_k^T+R_k \]</p>
+<p>\[ K_k=P_k^-H_k^TS_k^{-1}. \]</p>
+<p>The Kalman gain determines how strongly the filter corrects its predicted state using the new sensor measurement.</p>
+<p>A numerically robust implementation should solve the corresponding linear system rather than explicitly calculating the matrix inverse.</p>
+<h2><strong>17. State correction</strong></h2>
+<p>\[ \hat{\mathbf{x}}_k^+ =\hat{\mathbf{x}}_k^-+K_k\boldsymbol\nu_k. \]</p>
+<h2><strong>18. Joseph-form covariance correction</strong></h2>
+<p>\[ P_k^+=(I-K_kH_k)P_k^-(I-K_kH_k)^T +K_kR_kK_k^T. \]</p>
+<p>The Joseph form is preferable to a simple subtractive update when numerical covariance integrity is important.</p>
+<p>It helps preserve symmetry and positive semidefiniteness under finite-precision arithmetic.</p>
+<h1><strong>Part F — Unscented Kalman Filter</strong></h1>
+<h2><strong>19. UKF architecture</strong></h2>
+<h2><strong>20. Understanding sigma points</strong></h2>
+<p>The UKF uses a deterministic collection of points that represent the mean and covariance of the state distribution.</p>
+<p>For an \\(n\\)-dimensional state, the standard scaled unscented transformation uses</p>
+<p>\[ N_\sigma=2n+1. \]</p>
+<p>For our four-state relative-navigation problem,</p>
+<p>\[ N_\sigma=2(4)+1=\boxed{9}. \]</p>
+<table>
+<thead>
+<tr>
+  <th>State dimension</th>
+  <th>Sigma points</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+  <td>2</td>
+  <td>5</td>
+</tr>
+<tr>
+  <td>3</td>
+  <td>7</td>
+</tr>
+<tr>
+  <td>4</td>
+  <td>9</td>
+</tr>
+<tr>
+  <td>6</td>
+  <td>13</td>
+</tr>
+<tr>
+  <td>9</td>
+  <td>19</td>
+</tr>
+<tr>
+  <td>12</td>
+  <td>25</td>
+</tr>
+<tr>
+  <td>15</td>
+  <td>31</td>
+</tr>
+</tbody>
+</table>
+<p>Unlike Monte Carlo samples, sigma points are deliberately selected to represent the state statistics.</p>
+<h2><strong>21. UKF scaling parameters</strong></h2>
+<p>The scaling parameter is</p>
+<p>\[ \lambda=\alpha^2(n+\kappa)-n. \]</p>
+<p>Here, \\(\alpha\\) controls sigma-point spread, \\(\beta\\) incorporates prior distribution information, and \\(\kappa\\) provides an additional scaling parameter.</p>
+<p>For Gaussian prior distributions, \\(\beta=2\\) is a common choice.</p>
+<p>For the baseline:</p>
+<p>\[ n=4,\quad\alpha=0.5,\quad\beta=2,\quad\kappa=0. \]</p>
+<p>Therefore,</p>
+<p>\[ \lambda=0.5^2(4)-4=-3. \]</p>
+<p>\[ n+\lambda=1. \]</p>
+<h2><strong>22. Sigma-point generation</strong></h2>
+<p>Calculate the Cholesky factor</p>
+<p>\[ LL^T=(n+\lambda)P. \]</p>
+<p>The sigma points are</p>
+<p>\[ \chi_0=\hat{\mathbf{x}} \]</p>
+<p>\[ \chi_i=\hat{\mathbf{x}}+L_i \]</p>
+<p>\[ \chi_{i+n}=\hat{\mathbf{x}}-L_i, \qquad i=1,\ldots,n. \]</p>
+<p>Here, \\(L_i\\) denotes the \\(i\\)-th column of the Cholesky factor.</p>
+<h2><strong>23. Sigma-point weights</strong></h2>
+<p>The mean weights are</p>
+<p>\[ W_0^{(m)}=\frac{\lambda}{n+\lambda} \]</p>
+<p>\[ W_i^{(m)}=\frac{1}{2(n+\lambda)}. \]</p>
+<p>The covariance weights are</p>
+<p>\[ W_0^{(c)} =\frac{\lambda}{n+\lambda} +(1-\alpha^2+\beta) \]</p>
+<p>\[ W_i^{(c)}=\frac{1}{2(n+\lambda)}. \]</p>
+<p>The mean and covariance weights are not necessarily identical.</p>
+<p>Negative central weights are possible in a scaled UKF. They are not automatically an implementation error, although extreme weights can cause numerical difficulties.</p>
+<h2><strong>24. Interactive Experiment C — Sigma-point generation</strong></h2>
+<p>Investigate how covariance, correlation and UKF scaling parameters affect sigma-point locations.</p>
+<p>σx = 2.0 m</p>
+<p>σy = 1.0 m</p>
+<p>Correlation = 0.50</p>
+<p>Alpha = 0.70</p>
+<p>Beta = 2.0</p>
+<p>Kappa = 0.0</p>
+<p>Two-dimensional illustration using five sigma points and covariance contours at Mahalanobis radii 1, 2 and 3.</p>
+<p>Lambda</p>
+<h2><strong>-1.0200</strong></h2>
+<p>Central mean weight</p>
+<h2><strong>-1.0408</strong></h2>
+<p>Central covariance weight</p>
+<h2><strong>1.4692</strong></h2>
+<p>Remaining point weight</p>
+<h2><strong>0.5102</strong></h2>
+<p>\[ P=\begin{bmatrix}4.000&amp;1.000\\\1.000&amp;1.000\end{bmatrix} \]</p>
+<p>Reset sigma-point experiment</p>
+<h3><strong>Engineering observations</strong></h3>
+<p>Increasing alpha generally spreads the sigma points farther from the mean. Increasing uncertainty expands their physical separation. Correlation rotates or skews the covariance geometry.</p>
+<p>Beta changes the covariance weighting without directly changing sigma-point positions.</p>
+<p>An excessively small alpha can result in large positive and negative weights, increasing sensitivity to floating-point cancellation.</p>
+<h2><strong>25. UKF state prediction</strong></h2>
+<p>Each sigma point is propagated through the state-transition model:</p>
+<p>\[ \chi_{i,k}^-=f(\chi_{i,k-1}^+,\mathbf{u}_{k-1}). \]</p>
+<p>The predicted state mean is</p>
+<p>\[ \hat{\mathbf{x}}_k^-= \sum_{i=0}^{2n}W_i^{(m)}\chi_{i,k}^-. \]</p>
+<p>The predicted covariance is</p>
+<p>\[ P_k^-= \sum_{i=0}^{2n}W_i^{(c)} (\chi_{i,k}^--\hat{\mathbf{x}}_k^-) (\chi_{i,k}^--\hat{\mathbf{x}}_k^-)^T+Q_k. \]</p>
+<p>For our linear propagation model, the EKF and UKF should produce equivalent predicted means and covariances when starting from identical statistics.</p>
+<p>Their principal differences arise during the nonlinear measurement update.</p>
+<h2><strong>26. UKF measurement prediction</strong></h2>
+<p>For an additive-noise UKF, sigma points can be regenerated from the predicted state and covariance, including the contribution of \\(Q_k\\).</p>
+<p>Each point is transformed through the nonlinear sensor model:</p>
+<p>\[ \mathcal Z_{i,k}=h(\chi_{i,k}^-). \]</p>
+<p>The predicted range is</p>
+<p>\[ \hat r_k= \sum_{i=0}^{2n}W_i^{(m)}r_i. \]</p>
+<p>The predicted bearing requires circular treatment:</p>
+<p>\[ \hat\beta_k= \operatorname{atan2} \left( \sum_iW_i^{(m)}\sin\beta_i, \sum_iW_i^{(m)}\cos\beta_i \right). \]</p>
+<p>For large angular spreads or problematic negative weights, circular-mean ambiguity must also be detected.</p>
+<h2><strong>27. Measurement covariance</strong></h2>
+<p>\[ S_k= \sum_{i=0}^{2n}W_i^{(c)} (\mathcal Z_{i,k}-\hat{\mathbf z}_k) (\mathcal Z_{i,k}-\hat{\mathbf z}_k)^T+R_k. \]</p>
+<p>Angular differences in this equation must be wrapped consistently.</p>
+<h2><strong>28. State-measurement cross-covariance</strong></h2>
+<p>\[ P_{xz}= \sum_{i=0}^{2n}W_i^{(c)} (\chi_{i,k}^--\hat{\mathbf{x}}_k^-) (\mathcal Z_{i,k}-\hat{\mathbf z}_k)^T. \]</p>
+<h2><strong>29. UKF correction</strong></h2>
+<p>The Kalman gain is</p>
+<p>\[ K_k=P_{xz}S_k^{-1}. \]</p>
+<p>The corrected state is</p>
+<p>\[ \hat{\mathbf{x}}_k^+ =\hat{\mathbf{x}}_k^-+ K_k(\mathbf z_k-\hat{\mathbf z}_k). \]</p>
+<p>The corrected covariance is</p>
+<p>\[ P_k^+=P_k^--K_kS_kK_k^T. \]</p>
+<p>The covariance should subsequently be checked for symmetry, finite values and positive definiteness where required by the next Cholesky factorization.</p>
+<p>A square-root UKF can be considered when stronger numerical covariance robustness is required.</p>
+<h1><strong>Part G — Complete worked numerical example</strong></h1>
+<h2><strong>30. Initial measurement prediction</strong></h2>
+<p>Consider the predicted state</p>
+<p>\[ \hat{\mathbf{x}}^-= \begin{bmatrix} 100\\\20\\\\-0.15\\\\-0.02 \end{bmatrix}. \]</p>
+<p>Let the predicted covariance be</p>
+<p>\[ P^-=\operatorname{diag}(25,25,0.01,0.01). \]</p>
+<p>The predicted range is</p>
+<p>\[ \hat r=\sqrt{100^2+20^2} \]</p>
+<p>\[ \boxed{\hat r=101.98039\ \mathrm m}. \]</p>
+<p>The predicted bearing is</p>
+<p>\[ \boxed{\hat\beta=11.30993^\circ}. \]</p>
+<p>Suppose the measured range and bearing are</p>
+<p>\[ \mathbf z= \begin{bmatrix} 102.5\ \mathrm m\\\ 11.8^\circ \end{bmatrix}. \]</p>
+<h2><strong>31. EKF measurement Jacobian</strong></h2>
+<p>\[ H= \begin{bmatrix} 0.980581&amp;0.196116&amp;0&amp;0\\\ -0.001923&amp;0.009615&amp;0&amp;0 \end{bmatrix}. \]</p>
+<p>The measurement innovation is approximately</p>
+<p>\[ \boldsymbol\nu= \begin{bmatrix} 0.51961\\\ 0.008553 \end{bmatrix}. \]</p>
+<p>The second component is in radians.</p>
+<h2><strong>32. Innovation covariance</strong></h2>
+<p>Using the previously defined measurement covariance,</p>
+<p>\[ S=HP^-H^T+R. \]</p>
+<p>For this isotropic position covariance,</p>
+<p>\[ S\approx \begin{bmatrix} 25.04&amp;0\\\ 0&amp;0.002415 \end{bmatrix}. \]</p>
+<h2><strong>33. EKF Kalman gain</strong></h2>
+<p>The approximate Kalman gain is</p>
+<p>\[ K\approx \begin{bmatrix} 0.9790&amp;-19.51\\\ 0.1958&amp;97.56\\\ 0&amp;0\\\ 0&amp;0 \end{bmatrix}. \]</p>
+<p>The resulting state correction is approximately</p>
+<p>\[ \Delta\hat{\mathbf{x}} \approx \begin{bmatrix} 0.342\\\ 0.936\\\ 0\\\ 0 \end{bmatrix}. \]</p>
+<p>The updated state becomes</p>
+<p>\[ \boxed{ \hat{\mathbf{x}}^+ \approx \begin{bmatrix} 100.342\\\ 20.936\\\ -0.15\\\ -0.02 \end{bmatrix} } \]</p>
+<p>The velocity components remain unchanged in this particular update because the chosen predicted covariance contains no position-velocity cross-correlation.</p>
+<p>During repeated propagation and measurement updates, cross-correlation develops, allowing position-related measurements to correct velocity estimates indirectly.</p>
+<h2><strong>34. UKF sigma points for the same numerical example</strong></h2>
+<p>For</p>
+<p>\[ \alpha=0.5,\quad\beta=2,\quad\kappa=0, \]</p>
+<p>we obtained</p>
+<p>\[ n+\lambda=1. \]</p>
+<p>Therefore, the nine sigma points are:</p>
+<table>
+<thead>
+<tr>
+  <th>Point</th>
+  <th>x (m)</th>
+  <th>y (m)</th>
+  <th>vx (m/s)</th>
+  <th>vy (m/s)</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+  <td>χ₀</td>
+  <td>100</td>
+  <td>20</td>
+  <td>−0.15</td>
+  <td>−0.02</td>
+</tr>
+<tr>
+  <td>χ₁</td>
+  <td>105</td>
+  <td>20</td>
+  <td>−0.15</td>
+  <td>−0.02</td>
+</tr>
+<tr>
+  <td>χ₂</td>
+  <td>100</td>
+  <td>25</td>
+  <td>−0.15</td>
+  <td>−0.02</td>
+</tr>
+<tr>
+  <td>χ₃</td>
+  <td>100</td>
+  <td>20</td>
+  <td>−0.05</td>
+  <td>−0.02</td>
+</tr>
+<tr>
+  <td>χ₄</td>
+  <td>100</td>
+  <td>20</td>
+  <td>−0.15</td>
+  <td>0.08</td>
+</tr>
+<tr>
+  <td>χ₅</td>
+  <td>95</td>
+  <td>20</td>
+  <td>−0.15</td>
+  <td>−0.02</td>
+</tr>
+<tr>
+  <td>χ₆</td>
+  <td>100</td>
+  <td>15</td>
+  <td>−0.15</td>
+  <td>−0.02</td>
+</tr>
+<tr>
+  <td>χ₇</td>
+  <td>100</td>
+  <td>20</td>
+  <td>−0.25</td>
+  <td>−0.02</td>
+</tr>
+<tr>
+  <td>χ₈</td>
+  <td>100</td>
+  <td>20</td>
+  <td>−0.15</td>
+  <td>−0.12</td>
+</tr>
+</tbody>
+</table>
+<p>The corresponding weights are</p>
+<p>\[ W_0^{(m)}=-3 \]</p>
+<p>\[ W_0^{(c)}=-0.25 \]</p>
+<p>\[ W_i^{(m)}=W_i^{(c)}=0.5,\quad i=1,\ldots,8. \]</p>
+<p>Each point must now be transformed through the range-bearing measurement function.</p>
+<p>Unlike the EKF, the UKF does not simply assume that the predicted measurement mean equals the measurement function evaluated at the predicted state mean.</p>
+<p>This completes the setup for a reproducible numerical comparison of both measurement updates.</p>
+<h1><strong>Part H — Nonlinear orbital dynamics extension</strong></h1>
+<h2><strong>35. Extension to spacecraft orbit determination</strong></h2>
+<p>The preceding example uses linear propagation and nonlinear measurements. A more advanced experiment should introduce nonlinear propagation as well.</p>
+<p>For a spacecraft orbiting Earth,</p>
+<p>\[ \dot{\mathbf r}=\mathbf v \]</p>
+<p>\[ \dot{\mathbf v} =-\frac{\mu}{\\|\mathbf r\\|^3}\mathbf r +\mathbf a_{\mathrm{pert}}. \]</p>
+<p>The six-dimensional orbital state is</p>
+<p>\[ \mathbf{x}= \begin{bmatrix} \mathbf r\\\ \mathbf v \end{bmatrix}. \]</p>
+<p>For the EKF, the continuous-time dynamics Jacobian contains the gravity-gradient matrix</p>
+<p>\[ A= \begin{bmatrix} 0_{3\times3}&amp;I_{3\times3}\\\ G_r&amp;0_{3\times3} \end{bmatrix} \]</p>
+<p>where</p>
+<p>\[ G_r= \mu\left( \frac{3\mathbf r\mathbf r^T}{r^5} -\frac{I}{r^3} \right). \]</p>
+<p>The EKF propagates covariance using the state-transition matrix:</p>
+<p>\[ \dot\Phi=A(t)\Phi. \]</p>
+<p>The UKF instead propagates the thirteen sigma points of the six-state orbital distribution through the nonlinear orbital propagator.</p>
+<p>This becomes particularly relevant to orbit determination, long-duration covariance propagation, conjunction assessment, collision avoidance, and Space Situational Awareness (SSA).</p>
+<h2><strong>36. Orbital covariance transformation</strong></h2>
+<p>Orbital uncertainty can be represented in the radial, along-track and cross-track directions.</p>
+<p>Conceptual orbital covariance representation in the radial, along-track and orbit-normal frame.</p>
+<p>For a fixed instantaneous frame rotation,</p>
+<p>\[ P_{\mathrm{RTN}}=TP_{\mathrm{ECI}}T^T. \]</p>
+<p>For a complete six-state transformation involving rotating-frame velocity, the appropriate full transformation Jacobian must be used.</p>
+<p>The advanced orbital experiment should compare covariance growth, uncertainty orientation, state-estimation error and the influence of nonlinear orbital propagation on EKF and UKF performance.</p>
+<h1><strong>Part I — Interactive simulation experiments</strong></h1>
+<p>The dedicated engineering webpage should contain the following connected experiments, rather than a single simulation with adjustable parameters.</p>
+<h2><strong>37. Experiment D — Nominal EKF versus UKF</strong></h2>
+<p>Run both filters using identical initial conditions, process noise, sensor measurements and random seeds.</p>
+<p>The simulation should display the true relative trajectory, noisy sensor observations, EKF estimated trajectory and UKF estimated trajectory.</p>
+<p>The purpose is to establish a fair baseline comparison.</p>
+<h2><strong>38. Experiment E — Initial uncertainty sensitivity</strong></h2>
+<p>Investigate different initial position uncertainties.</p>
+<table>
+<thead>
+<tr>
+  <th>Scenario</th>
+  <th>Initial position uncertainty</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+  <td>Very small</td>
+  <td>0.1 m</td>
+</tr>
+<tr>
+  <td>Small</td>
+  <td>1 m</td>
+</tr>
+<tr>
+  <td>Moderate</td>
+  <td>5 m</td>
+</tr>
+<tr>
+  <td>Large</td>
+  <td>15 m</td>
+</tr>
+<tr>
+  <td>Very large</td>
+  <td>30 m</td>
+</tr>
+<tr>
+  <td>Severe</td>
+  <td>50 m</td>
+</tr>
+</tbody>
+</table>
+<p>Expected investigation: determine whether larger initial covariance causes significant EKF linearization error and whether the UKF improves convergence.</p>
+<p>A UKF advantage should be established from the results rather than assumed in advance.</p>
+<h2><strong>39. Experiment F — Measurement noise sensitivity</strong></h2>
+<p>Independently vary range and bearing measurement noise.</p>
+<p>The experiment should investigate how sensor accuracy affects position estimation, velocity estimation, innovation magnitude, Kalman gain and covariance convergence.</p>
+<p>An important case is accurate range measurement combined with poor bearing measurement, which creates highly anisotropic position uncertainty.</p>
+<h2><strong>40. Experiment G — Strong nonlinear measurement geometry</strong></h2>
+<p>Investigate large bearing changes, close-range geometry, initial position offsets, angular wrapping and uncertainty distributions extending near the measurement singularity.</p>
+<p>The objective is to identify conditions where the EKF's local linearization becomes inadequate and conditions where even the UKF's Gaussian approximation becomes unreliable.</p>
+<h2><strong>41. Experiment H — Process and measurement covariance tuning</strong></h2>
+<p>Investigate the effects of incorrect \\(Q\\) and \\(R\\).</p>
+<table>
+<thead>
+<tr>
+  <th>Condition</th>
+  <th>Likely behaviour</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+  <td>Q too small</td>
+  <td>Overconfidence in propagation</td>
+</tr>
+<tr>
+  <td>Q too large</td>
+  <td>Increased dependence on measurements</td>
+</tr>
+<tr>
+  <td>R too small</td>
+  <td>Excessive trust in noisy measurements</td>
+</tr>
+<tr>
+  <td>R too large</td>
+  <td>Slow measurement correction</td>
+</tr>
+<tr>
+  <td>P₀ too small</td>
+  <td>Poor initial convergence or inconsistency</td>
+</tr>
+<tr>
+  <td>P₀ too large</td>
+  <td>Large initial corrections and possible nonlinear effects</td>
+</tr>
+</tbody>
+</table>
+<p>The filter should distinguish between the actual noise used to generate truth and measurements and the assumed noise covariance used internally by the estimator.</p>
+<h2><strong>42. Experiment I — Sensor dropout</strong></h2>
+<p>During spacecraft operations, measurements may become temporarily unavailable due to occultation, illumination conditions, communication interruptions or sensor-processing failures.</p>
+<p>The filter must continue state and covariance propagation without performing a measurement update.</p>
+<p>Sensor dropout duration</p>
+<p>20 s</p>
+<p>Initial velocity uncertainty</p>
+<p>0.050 m/s</p>
+<p>Acceleration noise spectral density</p>
+<p>0.00010 m²/s³</p>
+<p>Initial position uncertainty</p>
+<h2><strong>0.100 m</strong></h2>
+<p>Uncertainty after dropout</p>
+<h2><strong>1.130 m</strong></h2>
+<p>Uncertainty growth factor</p>
+<h2><strong>11.30×</strong></h2>
+<p>Final 3σ uncertainty</p>
+<h2><strong>3.390 m</strong></h2>
+<p>Analytical one-axis covariance propagation with continuous white acceleration noise and initially uncorrelated position and velocity errors. The curve represents continued propagation without measurement correction.</p>
+<p>The analytical covariance growth used here is</p>
+<p>\[ \sigma_x^2(t)= \sigma_{x,0}^2+ t^2\sigma_{v,0}^2+ \frac{q_at^3}{3}. \]</p>
+<p>This experiment is important for understanding how navigation uncertainty increases during measurement loss and why autonomous spacecraft may require navigation-validity monitoring before continuing a critical maneuver.</p>
+<h2><strong>43. Experiment J — Outlier rejection</strong></h2>
+<p>Introduce incorrect range and bearing measurements.</p>
+<p>An innovation-based measurement gate can use</p>
+<p>\[ \mathrm{NIS}= \boldsymbol\nu^TS^{-1}\boldsymbol\nu. \]</p>
+<p>For a two-dimensional measurement and a correctly calibrated Gaussian innovation, the approximate 99% upper chi-square threshold is</p>
+<p>\[ \chi^2_{2,0.99}=9.210. \]</p>
+<p>Measurements exceeding the selected gate may be rejected or handled using a robust update strategy.</p>
+<p>The experiment should compare ungated and gated EKF and UKF performance, false rejections, accepted outliers, covariance evolution and recovery behaviour.</p>
+<h1><strong>Part J — Estimator performance and statistical validation</strong></h1>
+<h2><strong>44. Root-mean-square estimation error</strong></h2>
+<p>The position RMSE is</p>
+<p>\[ \mathrm{RMSE}_r= \sqrt{ \frac{1}{N} \sum_{k=1}^{N} \\|\mathbf r_k-\hat{\mathbf r}_k\\|^2 }. \]</p>
+<p>The velocity RMSE is</p>
+<p>\[ \mathrm{RMSE}_v= \sqrt{ \frac{1}{N} \sum_{k=1}^{N} \\|\mathbf v_k-\hat{\mathbf v}_k\\|^2 }. \]</p>
+<p>These metrics quantify estimation accuracy, but they do not independently establish covariance consistency.</p>
+<h2><strong>45. Normalized Innovation Squared — NIS</strong></h2>
+<p>\[ \boxed{ \epsilon_\nu= \boldsymbol\nu^TS^{-1}\boldsymbol\nu } \]</p>
+<p>For a two-dimensional measurement, the expected NIS under the ideal statistical assumptions is approximately two.</p>
+<table>
+<thead>
+<tr>
+  <th>Confidence interval</th>
+  <th>Lower bound</th>
+  <th>Upper bound</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+  <td>95% two-sided</td>
+  <td>0.0506</td>
+  <td>7.3778</td>
+</tr>
+<tr>
+  <td>99% two-sided</td>
+  <td>0.0100</td>
+  <td>10.5966</td>
+</tr>
+</tbody>
+</table>
+<p>NIS can be calculated without access to the true spacecraft state, making it particularly useful for operational estimator monitoring.</p>
+<h2><strong>46. Normalized Estimation Error Squared — NEES</strong></h2>
+<p>Define the estimation error as</p>
+<p>\[ \tilde{\mathbf{x}}= \mathbf{x}_{\mathrm{true}}-\hat{\mathbf{x}}. \]</p>
+<p>Then,</p>
+<p>\[ \boxed{ \epsilon_x= \tilde{\mathbf{x}}^TP^{-1}\tilde{\mathbf{x}} } \]</p>
+<p>For the four-state relative-navigation example, the expected NEES is approximately four.</p>
+<table>
+<thead>
+<tr>
+  <th>Confidence interval</th>
+  <th>Lower bound</th>
+  <th>Upper bound</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+  <td>95% two-sided</td>
+  <td>0.4844</td>
+  <td>11.1433</td>
+</tr>
+<tr>
+  <td>99% two-sided</td>
+  <td>0.2070</td>
+  <td>14.8603</td>
+</tr>
+</tbody>
+</table>
+<p>NEES requires the true state and is therefore particularly useful in simulation, Monte Carlo analysis and hardware-in-the-loop testing with known reference truth.</p>
+<h3><strong>Interpretation of NIS and NEES</strong></h3>
+<table>
+<thead>
+<tr>
+  <th>Observed behaviour</th>
+  <th>Possible interpretation</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+  <td>Persistently high NIS</td>
+  <td>Incorrect measurement model or underestimated innovation uncertainty</td>
+</tr>
+<tr>
+  <td>Persistently low NIS</td>
+  <td>Overestimated innovation uncertainty</td>
+</tr>
+<tr>
+  <td>Persistently high NEES</td>
+  <td>Estimator overconfidence or model mismatch</td>
+</tr>
+<tr>
+  <td>Persistently low NEES</td>
+  <td>Estimator may be overly conservative</td>
+</tr>
+<tr>
+  <td>Statistics consistent with expected bounds</td>
+  <td>Evidence supporting statistical consistency</td>
+</tr>
+</tbody>
+</table>
+<p>Individual samples may legitimately fall outside confidence bounds. Statistical conclusions should be based on appropriate ensemble tests rather than requiring every sample to remain inside the interval.</p>
+<h2><strong>47. Monte Carlo consistency analysis</strong></h2>
+<p>A single simulation may favour either EKF or UKF simply because of the particular noise realization.</p>
+<p>Therefore, perform repeated simulations with independently generated initial errors, process disturbances and measurement noise.</p>
+<p>For \\(M\\) independent trials,</p>
+<p>\[ \overline{\epsilon}_x= \frac{1}{M} \sum_{j=1}^{M}\epsilon_x^{(j)}. \]</p>
+<p>The averaged NEES confidence interval is</p>
+<p>\[ \left[ \frac{\chi^2_{Mn,\alpha/2}}{M}, \frac{\chi^2_{Mn,1-\alpha/2}}{M} \right]. \]</p>
+<p>A corresponding expression applies to averaged NIS using the measurement dimension instead of the state dimension.</p>
+<p>The comparison should include mean RMSE, median RMSE, maximum errors, convergence failures, statistical consistency, covariance-factorization failures and computational execution time.</p>
+<h1><strong>Part K — Required interactive graphs</strong></h1>
+<p>The final standalone webpage should contain the following graph panels.</p>
+<table>
+<thead>
+<tr>
+  <th>Graph</th>
+  <th>Visualization</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+  <td>1</td>
+  <td>Nonlinear transformation and uncertainty propagation</td>
+</tr>
+<tr>
+  <td>2</td>
+  <td>Sigma-point generation and covariance ellipses</td>
+</tr>
+<tr>
+  <td>3</td>
+  <td>Sigma points transformed through the nonlinear measurement function</td>
+</tr>
+<tr>
+  <td>4</td>
+  <td>True, measured, EKF and UKF relative trajectories</td>
+</tr>
+<tr>
+  <td>5</td>
+  <td>Relative x-position estimation error</td>
+</tr>
+<tr>
+  <td>6</td>
+  <td>Relative y-position estimation error</td>
+</tr>
+<tr>
+  <td>7</td>
+  <td>Total position estimation error</td>
+</tr>
+<tr>
+  <td>8</td>
+  <td>Relative velocity estimation error</td>
+</tr>
+<tr>
+  <td>9</td>
+  <td>Position covariance and ±3σ envelopes</td>
+</tr>
+<tr>
+  <td>10</td>
+  <td>Velocity covariance and ±3σ envelopes</td>
+</tr>
+<tr>
+  <td>11</td>
+  <td>Range measurement innovation</td>
+</tr>
+<tr>
+  <td>12</td>
+  <td>Bearing measurement innovation</td>
+</tr>
+<tr>
+  <td>13</td>
+  <td>NIS with statistical confidence bounds</td>
+</tr>
+<tr>
+  <td>14</td>
+  <td>NEES with statistical confidence bounds</td>
+</tr>
+<tr>
+  <td>15</td>
+  <td>Covariance trace or component-wise uncertainty</td>
+</tr>
+<tr>
+  <td>16</td>
+  <td>Minimum covariance eigenvalue</td>
+</tr>
+<tr>
+  <td>17</td>
+  <td>Sensor dropout and recovery history</td>
+</tr>
+<tr>
+  <td>18</td>
+  <td>Monte Carlo RMSE distribution</td>
+</tr>
+<tr>
+  <td>19</td>
+  <td>EKF versus UKF computational execution time</td>
+</tr>
+<tr>
+  <td>20</td>
+  <td>Orbital covariance propagation comparison</td>
+</tr>
+</tbody>
+</table>
+<p>For mixed-unit states, the covariance trace should be interpreted carefully or calculated separately for position and velocity blocks.</p>
+<p>The graph titles should be placed outside the plotting areas, with sufficient margins and legends below the plots, avoiding the overlapping-text issue encountered in Problem 12.03.</p>
+<h1><strong>Part L — Interactive simulation presets</strong></h1>
+<p>The webpage should provide one-click experiment presets.</p>
+<table>
+<thead>
+<tr>
+  <th>Preset</th>
+  <th>Purpose</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+  <td>Nominal navigation</td>
+  <td>Establish baseline performance</td>
+</tr>
+<tr>
+  <td>Nearly linear geometry</td>
+  <td>Demonstrate EKF–UKF similarity</td>
+</tr>
+<tr>
+  <td>Large initial uncertainty</td>
+  <td>Investigate nonlinear uncertainty propagation</td>
+</tr>
+<tr>
+  <td>Poor bearing accuracy</td>
+  <td>Investigate transverse estimation error</td>
+</tr>
+<tr>
+  <td>Close-range navigation</td>
+  <td>Investigate measurement geometry</td>
+</tr>
+<tr>
+  <td>Angular wrapping</td>
+  <td>Test ±180° bearing transitions</td>
+</tr>
+<tr>
+  <td>Sensor dropout</td>
+  <td>Investigate covariance growth</td>
+</tr>
+<tr>
+  <td>Measurement outlier</td>
+  <td>Test innovation gating</td>
+</tr>
+<tr>
+  <td>Incorrect Q</td>
+  <td>Investigate process-model inconsistency</td>
+</tr>
+<tr>
+  <td>Incorrect R</td>
+  <td>Investigate measurement-model inconsistency</td>
+</tr>
+<tr>
+  <td>Extreme UKF scaling</td>
+  <td>Investigate numerical sensitivity</td>
+</tr>
+<tr>
+  <td>Nonlinear orbit propagation</td>
+  <td>Compare nonlinear dynamic prediction</td>
+</tr>
+<tr>
+  <td>Monte Carlo comparison</td>
+  <td>Evaluate statistical robustness</td>
+</tr>
+</tbody>
+</table>
+<p>Each preset should modify the relevant parameters while retaining reproducibility through a configurable random seed.</p>
+<h1><strong>Part M — Numerical implementation and verification</strong></h1>
+<h2><strong>48. Python implementation structure</strong></h2>
+<p>The eventual Python implementation should contain separate functions for:</p>
+<ul>
+<li>Truth-state propagation and sensor-measurement generation.</li>
+<li>EKF prediction and correction.</li>
+<li>UKF sigma-point generation, weighting, prediction and correction.</li>
+<li>Circular mean and angular innovation wrapping.</li>
+<li>Covariance validation and numerical safeguards.</li>
+<li>RMSE, NIS, NEES and Monte Carlo analysis.</li>
+<li>Computational benchmarking and graphical visualization.</li>
+</ul>
+<h2><strong>49. MATLAB and Simulink implementation</strong></h2>
+<p>The corresponding MATLAB implementation should allow the EKF and UKF to operate as independent estimator modules receiving identical input data.</p>
+<p>Proposed MATLAB/Simulink estimator-comparison architecture.</p>
+<p>The spacecraft truth model must remain independent of the estimator. Neither filter should receive the true state directly except through initialization assumptions or explicitly separated validation diagnostics.</p>
+<h2><strong>50. Numerical verification checklist</strong></h2>
+<table>
+<thead>
+<tr>
+  <th>Verification</th>
+  <th>Acceptance criterion</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+  <td>State dimensions</td>
+  <td>Correct and consistent</td>
+</tr>
+<tr>
+  <td>Sigma-point count</td>
+  <td>Exactly 2n + 1</td>
+</tr>
+<tr>
+  <td>Mean-weight summation</td>
+  <td>Approximately one</td>
+</tr>
+<tr>
+  <td>Sigma-point reconstruction</td>
+  <td>Recovers original mean and covariance</td>
+</tr>
+<tr>
+  <td>Linear-system equivalence</td>
+  <td>EKF and UKF agree within numerical tolerance</td>
+</tr>
+<tr>
+  <td>Jacobian verification</td>
+  <td>Analytical and finite-difference Jacobians agree</td>
+</tr>
+<tr>
+  <td>Covariance symmetry</td>
+  <td>Within specified numerical tolerance</td>
+</tr>
+<tr>
+  <td>Covariance eigenvalues</td>
+  <td>Nonnegative within numerical tolerance</td>
+</tr>
+<tr>
+  <td>Cholesky factorization</td>
+  <td>Successful for required positive-definite covariance</td>
+</tr>
+<tr>
+  <td>Innovation wrapping</td>
+  <td>Correct across ±π</td>
+</tr>
+<tr>
+  <td>Invalid sensor geometry</td>
+  <td>Detected and handled</td>
+</tr>
+<tr>
+  <td>Sensor dropout</td>
+  <td>Prediction continues without invalid correction</td>
+</tr>
+<tr>
+  <td>Outlier gating</td>
+  <td>Correct acceptance and rejection logic</td>
+</tr>
+<tr>
+  <td>Numerical finiteness</td>
+  <td>No uncontrolled NaN or Inf values</td>
+</tr>
+<tr>
+  <td>Noise generation</td>
+  <td>Consistent with declared statistical models</td>
+</tr>
+<tr>
+  <td>Reproducibility</td>
+  <td>Identical seed reproduces the scenario</td>
+</tr>
+<tr>
+  <td>Monte Carlo consistency</td>
+  <td>Evaluated using appropriate confidence bounds</td>
+</tr>
+<tr>
+  <td>Execution time</td>
+  <td>Compatible with specified navigation update rate</td>
+</tr>
+</tbody>
+</table>
+<p>Any covariance regularization, diagonal jitter or rejected update must be recorded as a diagnostic event rather than silently hidden.</p>
+<h1><strong>Part N — Engineering applications</strong></h1>
+<h2><strong>51. Where EKF and UKF are used in aerospace</strong></h2>
+<table>
+<thead>
+<tr>
+  <th>Application</th>
+  <th>Estimated quantities</th>
+  <th>Main nonlinearities</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+  <td>Spacecraft orbit determination</td>
+  <td>Position, velocity, model parameters</td>
+  <td>Orbital dynamics and tracking measurements</td>
+</tr>
+<tr>
+  <td>Rendezvous and proximity operations</td>
+  <td>Relative position and velocity</td>
+  <td>Range-bearing and optical geometry</td>
+</tr>
+<tr>
+  <td>Attitude determination</td>
+  <td>Orientation and gyro bias</td>
+  <td>Quaternion kinematics and vector observations</td>
+</tr>
+<tr>
+  <td>Space Situational Awareness</td>
+  <td>Orbital state and covariance</td>
+  <td>Long-term nonlinear orbital propagation</td>
+</tr>
+<tr>
+  <td>Collision avoidance</td>
+  <td>Relative state and uncertainty</td>
+  <td>Orbital dynamics and conjunction geometry</td>
+</tr>
+<tr>
+  <td>Autonomous docking</td>
+  <td>Relative pose and velocity</td>
+  <td>Camera projection and rigid-body dynamics</td>
+</tr>
+<tr>
+  <td>Launch vehicle navigation</td>
+  <td>Position, velocity, attitude and biases</td>
+  <td>Variable dynamics and inertial measurements</td>
+</tr>
+<tr>
+  <td>Planetary landing</td>
+  <td>Position, velocity and terrain-relative state</td>
+  <td>Radar, camera and terrain measurements</td>
+</tr>
+<tr>
+  <td>Aircraft navigation</td>
+  <td>Position, velocity, attitude and wind</td>
+  <td>Nonlinear flight dynamics</td>
+</tr>
+<tr>
+  <td>Sensor fusion</td>
+  <td>Combined system states</td>
+  <td>Multiple nonlinear sensor models</td>
+</tr>
+</tbody>
+</table>
+<p>For quaternion-based attitude estimation, a multiplicative EKF or an appropriately formulated manifold UKF should be considered rather than treating a unit quaternion as an unconstrained Euclidean state.</p>
+<h1><strong>Part O — Engineering judgment and final comparison</strong></h1>
+<h2><strong>52. When should an engineer choose EKF or UKF?</strong></h2>
+<table>
+<thead>
+<tr>
+  <th>Engineering consideration</th>
+  <th>EKF</th>
+  <th>UKF</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+  <td>Small uncertainty and weak nonlinearities</td>
+  <td>Often sufficient</td>
+  <td>May offer little improvement</td>
+</tr>
+<tr>
+  <td>Strong nonlinear measurement geometry</td>
+  <td>Requires careful linearization</td>
+  <td>May improve transformed statistics</td>
+</tr>
+<tr>
+  <td>Analytical Jacobians readily available</td>
+  <td>Attractive choice</td>
+  <td>Jacobians unnecessary</td>
+</tr>
+<tr>
+  <td>Complex Jacobian derivation</td>
+  <td>Higher development effort</td>
+  <td>Potentially simpler formulation</td>
+</tr>
+<tr>
+  <td>Strict onboard computational limits</td>
+  <td>Often attractive</td>
+  <td>Requires computational assessment</td>
+</tr>
+<tr>
+  <td>Expensive nonlinear propagator</td>
+  <td>Fewer direct model evaluations may help</td>
+  <td>Multiple sigma-point propagations</td>
+</tr>
+<tr>
+  <td>Large prior uncertainty</td>
+  <td>Linearization may become inaccurate</td>
+  <td>May better capture nonlinear moments</td>
+</tr>
+<tr>
+  <td>Non-Gaussian or multimodal uncertainty</td>
+  <td>Limited</td>
+  <td>Also limited</td>
+</tr>
+<tr>
+  <td>Numerical covariance robustness</td>
+  <td>Joseph or square-root formulations</td>
+  <td>Square-root UKF formulations</td>
+</tr>
+<tr>
+  <td>Flight implementation</td>
+  <td>Requires validation</td>
+  <td>Requires validation</td>
+</tr>
+</tbody>
+</table>
+<p>The UKF is not automatically the better estimator. The EKF may provide nearly identical performance at lower computational cost when uncertainty is small and nonlinearities are weak.</p>
+<p>Similarly, the UKF does not guarantee convergence or consistency merely because it avoids Jacobians.</p>
+<p>The selection must be based on the actual spacecraft dynamics, sensor geometry, uncertainty levels, computational resources, mission requirements and verified estimator performance.</p>
+<h1><strong>Final structure for Problem 12.04</strong></h1>
+<p>The completed interactive engineering problem should follow this learning workflow:</p>
+<p>1</p>
+<p>Mission scenario and navigation requirements</p>
+<p>2</p>
+<p>Nonlinear uncertainty propagation</p>
+<p>3</p>
+<p>State-space and sensor modelling</p>
+<p>4</p>
+<p>Extended Kalman Filter derivation</p>
+<p>5</p>
+<p>Unscented transformation and sigma points</p>
+<p>6</p>
+<p>Unscented Kalman Filter derivation</p>
+<p>7</p>
+<p>Worked numerical estimator comparison</p>
+<p>8</p>
+<p>Interactive relative-navigation simulation</p>
+<p>9</p>
+<p>Noise, uncertainty and dropout experiments</p>
+<p>10</p>
+<p>Nonlinear orbital-dynamics extension</p>
+<p>11</p>
+<p>NIS, NEES and Monte Carlo validation</p>
+<p>12</p>
+<p>Python and MATLAB implementation</p>
+<p>13</p>
+<p>Spacecraft applications and engineering judgment</p>
+
+
+</section></main><footer class="site-footer">© 2026 Upasana Panigrahi — Interactive GNC &amp; Space Mechanics. Educational spacecraft dynamics and estimation resource.</footer>
+<script>
+const $=id=>document.getElementById(id), keys=['steps','dt','rangeNoise','bearingNoise','priorPos','priorVel','y0','accel','qfactor','dropStart','dropLength','alpha','seed'],defaults=Object.fromEntries(keys.map(k=>[k,$(k).value]));
+function rng(seed){let a=seed>>>0;return()=>{a=(1664525*a+1013904223)>>>0;return(a+.5)/4294967296}}function normal(r){let u=Math.max(1e-12,r()),v=r();return Math.sqrt(-2*Math.log(u))*Math.cos(2*Math.PI*v)}const wrap=a=>Math.atan2(Math.sin(a),Math.cos(a)),add=(a,b)=>a.map((v,i)=>v+b[i]),sub=(a,b)=>a.map((v,i)=>v-b[i]),mul=(a,c)=>a.map(v=>v*c),transpose=A=>A[0].map((_,j)=>A.map(r=>r[j])),mm=(A,B)=>A.map(row=>B[0].map((_,j)=>row.reduce((s,v,k)=>s+v*B[k][j],0))),mv=(A,x)=>A.map(r=>r.reduce((s,v,i)=>s+v*x[i],0)),eye=n=>Array.from({length:n},(_,i)=>Array.from({length:n},(_,j)=>+(i===j))),diag=a=>a.map((v,i)=>a.map((_,j)=>i===j?v:0)),ma=(A,B)=>A.map((r,i)=>r.map((v,j)=>v+B[i][j])),ms=(A,B)=>A.map((r,i)=>r.map((v,j)=>v-B[i][j])),outer=(a,b)=>a.map(v=>b.map(w=>v*w)),scale=(A,c)=>A.map(r=>r.map(v=>v*c));
+function chol(A){let n=A.length,L=Array.from({length:n},()=>Array(n).fill(0));for(let i=0;i<n;i++)for(let j=0;j<=i;j++){let s=A[i][j];for(let k=0;k<j;k++)s-=L[i][k]*L[j][k];if(i===j){if(!(s>1e-13))throw Error('Covariance not positive definite; change tuning or geometry.');L[i][j]=Math.sqrt(s)}else L[i][j]=s/L[j][j]}return L}
+function inv2(S){let d=S[0][0]*S[1][1]-S[0][1]*S[1][0];if(!(d>1e-16))throw Error('Innovation covariance is singular.');return [[S[1][1]/d,-S[0][1]/d],[-S[1][0]/d,S[0][0]/d]]}function solve(A,b){let n=b.length,M=A.map((r,i)=>[...r,b[i]]);for(let i=0;i<n;i++){let p=i;for(let j=i+1;j<n;j++)if(Math.abs(M[j][i])>Math.abs(M[p][i]))p=j;[M[i],M[p]]=[M[p],M[i]];let v=M[i][i];if(Math.abs(v)<1e-15)throw Error('Covariance solve failed');for(let j=i;j<=n;j++)M[i][j]/=v;for(let k=0;k<n;k++)if(k!==i){let c=M[k][i];for(let j=i;j<=n;j++)M[k][j]-=c*M[i][j]}}return M.map(r=>r[n])}
+function sym(A){return A.map((r,i)=>r.map((v,j)=>(v+A[j][i])/2))}function h(x){let r=Math.hypot(x[0],x[1]);if(r<1e-5)throw Error('Sensor at zero range');return[r,Math.atan2(x[1],x[0])]}function Qmat(dt,sd){let q=sd*sd,t=dt;return [[q*t**3/3,0,q*t*t/2,0],[0,q*t**3/3,0,q*t*t/2],[q*t*t/2,0,q*t,0],[0,q*t*t/2,0,q*t]]}function Fmat(t){return [[1,0,t,0],[0,1,0,t],[0,0,1,0],[0,0,0,1]]}
+function ekf(x,P,z,R){let [px,py]=x,r2=px*px+py*py,r=Math.sqrt(r2),H=[[px/r,py/r,0,0],[-py/r2,px/r2,0,0]],Ht=transpose(H),S=ma(mm(mm(H,P),Ht),R),K=mm(mm(P,Ht),inv2(S)),nu=sub(z,h(x));nu[1]=wrap(nu[1]);let xn=add(x,mv(K,nu)),I=eye(4),A=ms(I,mm(K,H)),Pn=sym(ma(mm(mm(A,P),transpose(A)),mm(mm(K,R),transpose(K))));return{x:xn,P:Pn,nis:nu.reduce((s,v,i)=>s+v*mv(inv2(S),nu)[i],0)}}
+function ukf(x,P,z,R,alpha){let n=4,beta=2,kappa=0,lam=alpha*alpha*(n+kappa)-n,c=n+lam,L=chol(scale(P,c)),points=[x];for(let j=0;j<n;j++){let col=L.map(r=>r[j]);points.push(add(x,col))}for(let j=0;j<n;j++){let col=L.map(r=>r[j]);points.push(sub(x,col))}let wm=[lam/c,...Array(2*n).fill(1/(2*c))],wc=[lam/c+1-alpha*alpha+beta,...Array(2*n).fill(1/(2*c))],Z=points.map(h),zr=Z.reduce((s,z,i)=>s+wm[i]*z[0],0),cs=Z.reduce((s,z,i)=>s+wm[i]*Math.cos(z[1]),0),ss=Z.reduce((s,z,i)=>s+wm[i]*Math.sin(z[1]),0),zb=[zr,Math.atan2(ss,cs)];let S=R.map(r=>r.slice()),C=Array.from({length:4},()=>[0,0]);for(let i=0;i<Z.length;i++){let dz=[Z[i][0]-zb[0],wrap(Z[i][1]-zb[1])],dx=sub(points[i],x);S=ma(S,scale(outer(dz,dz),wc[i]));C=ma(C,scale(outer(dx,dz),wc[i]))}let Si=inv2(S),K=mm(C,Si),nu=[z[0]-zb[0],wrap(z[1]-zb[1])],xn=add(x,mv(K,nu)),Pn=sym(ms(P,mm(mm(K,S),transpose(K))));return{x:xn,P:Pn,nis:nu.reduce((s,v,i)=>s+v*mv(Si,nu)[i],0)}}
+function run(){try{if(!window.Plotly)throw Error('Plotly unavailable. Check internet access.');let p=Object.fromEntries(keys.map(k=>[k,+$(k).value]));if(!Object.values(p).every(Number.isFinite)||p.steps<20||p.steps>500||p.dt<=0||p.rangeNoise<=0||p.bearingNoise<=0||p.priorPos<=0||p.priorVel<=0||p.alpha<.1||p.alpha>1||p.qfactor<=0||p.accel<0||p.dropStart<0||p.dropLength<0)throw Error('Enter valid positive parameters and allowed ranges.');let rand=rng(p.seed),F=Fmat(p.dt),Ft=transpose(F),q=Qmat(p.dt,p.accel),qa=Qmat(p.dt,p.accel*Math.sqrt(p.qfactor)),sigB=p.bearingNoise*Math.PI/180,R=diag([p.rangeNoise**2,sigB**2]);let truth=[145,p.y0,-.65,-.11],xInit=[truth[0]+p.priorPos*.55,truth[1]-p.priorPos*.45,truth[2]+p.priorVel*.45,truth[3]-p.priorVel*.35],P0=diag([p.priorPos**2,p.priorPos**2,p.priorVel**2,p.priorVel**2]);let a={x:xInit.slice(),P:P0.map(r=>r.slice())},b={x:xInit.slice(),P:P0.map(r=>r.slice())},out={t:[],tx:[],ty:[],ex:[],ey:[],ux:[],uy:[],ep:[],up:[],ev:[],uv:[],es:[],us:[],en:[],un:[],ee:[],ue:[],measx:[],measy:[]},sumE=0,sumU=0,nNisE=0,nNisU=0,nObs=0;for(let k=0;k<p.steps;k++){let Qtrue=q;let L=chol(ma(Qtrue,scale(eye(4),1e-12))),noise=mv(L,Array.from({length:4},()=>normal(rand)));truth=add(mv(F,truth),noise);for(let fil of [a,b]){fil.x=mv(F,fil.x);fil.P=sym(ma(mm(mm(F,fil.P),Ft),qa))}let z=h(truth);z=[z[0]+p.rangeNoise*normal(rand),wrap(z[1]+sigB*normal(rand))];let missing=p.dropStart>0&&k>=p.dropStart&&k<p.dropStart+p.dropLength;if(!missing){let ea=ekf(a.x,a.P,z,R),ub=ukf(b.x,b.P,z,R,p.alpha);Object.assign(a,{x:ea.x,P:ea.P});Object.assign(b,{x:ub.x,P:ub.P});nNisE+=ea.nis;nNisU+=ub.nis;nObs++;out.en.push(ea.nis);out.un.push(ub.nis)}else{out.en.push(null);out.un.push(null)}chol(a.P);chol(b.P);let de=sub(a.x,truth),du=sub(b.x,truth),e=Math.hypot(de[0],de[1]),u=Math.hypot(du[0],du[1]);sumE+=e*e;sumU+=u*u;out.t.push((k+1)*p.dt);out.tx.push(truth[0]);out.ty.push(truth[1]);out.ex.push(a.x[0]);out.ey.push(a.x[1]);out.ux.push(b.x[0]);out.uy.push(b.x[1]);out.ep.push(e);out.up.push(u);out.ev.push(Math.hypot(de[2],de[3]));out.uv.push(Math.hypot(du[2],du[3]));out.es.push(Math.sqrt(a.P[0][0]+a.P[1][1]));out.us.push(Math.sqrt(b.P[0][0]+b.P[1][1]));out.ee.push(de.reduce((s,v,i)=>s+v*solve(a.P,de)[i],0));out.ue.push(du.reduce((s,v,i)=>s+v*solve(b.P,du)[i],0));out.measx.push(missing?null:z[0]*Math.cos(z[1]));out.measy.push(missing?null:z[0]*Math.sin(z[1]))}let rmE=Math.sqrt(sumE/p.steps),rmU=Math.sqrt(sumU/p.steps);$('ekfRmse').textContent=rmE.toFixed(3)+' m';$('ukfRmse').textContent=rmU.toFixed(3)+' m';$('ekfNis').textContent=nObs?(nNisE/nObs).toFixed(2):'N/A';$('ukfNis').textContent=nObs?(nNisU/nObs).toFixed(2):'N/A';let traces=(names,ys)=>ys.map((y,i)=>({x:out.t,y,name:names[i],mode:'lines',type:'scatter',line:{width:2.3,color:['#64748b','#0b5ed7','#e76f51','#14a085'][i]}}));function plot(id,data,title,ylabel,xlabel='Time (s)'){let el=$(id);if(!el.previousElementSibling||!el.previousElementSibling.classList.contains('external-title')){let h=document.createElement('h4');h.className='external-title';h.textContent=title;el.before(h);let w=document.createElement('div');w.className='chart-wrap';h.before(w);w.append(h,el);}Plotly.react(id,data,{xaxis:{title:xlabel,gridcolor:'#e7effb'},yaxis:{title:ylabel,gridcolor:'#e7effb'},legend:{orientation:'h',y:-.32},margin:{l:75,r:25,t:30,b:115},paper_bgcolor:'white',plot_bgcolor:'white'},{responsive:true,displaylogo:false})}plot('trajectory',[{x:out.tx,y:out.ty,name:'Truth',mode:'lines',line:{color:'#111827',width:3}},{x:out.ex,y:out.ey,name:'EKF',mode:'lines',line:{color:'#0b5ed7'}},{x:out.ux,y:out.uy,name:'UKF',mode:'lines',line:{color:'#e76f51'}},{x:out.measx,y:out.measy,name:'Noisy sensor',mode:'markers',marker:{color:'#94a3b8',size:4}}],'Relative trajectory in target frame','Lateral y (m)','Along-track x (m)');plot('position',traces(['EKF error','UKF error'],[out.ep,out.up]),'Position estimation error magnitude','Position error (m)');plot('velocity',traces(['EKF error','UKF error'],[out.ev,out.uv]),'Velocity estimation error magnitude','Velocity error (m/s)');plot('sigma',traces(['EKF predicted 1σ radial scale','UKF predicted 1σ radial scale'],[out.es,out.us]),'Position covariance scale','√(Pxx + Pyy) (m)');plot('nis',traces(['EKF NIS','UKF NIS'],[out.en,out.un]),'Normalized innovation squared','NIS (2 measurements)');plot('nees',traces(['EKF NEES','UKF NEES'],[out.ee,out.ue]),'Normalized estimation error squared','NEES (4 states)');$('checks').innerHTML='<strong>Numerical validation:</strong> PASS — all covariance Cholesky factorizations succeeded; both filters processed identical measurements.<p><strong>Position RMSE:</strong> EKF '+rmE.toFixed(3)+' m; UKF '+rmU.toFixed(3)+' m.</p><p><strong>Observed updates:</strong> '+nObs+' / '+p.steps+'. Expected NIS ≈ 2 and NEES ≈ 4 only in an ensemble under correct modeling assumptions.</p><p><strong>Interpretation:</strong> '+(rmU<rmE?'UKF has lower position RMSE for this single run.':'EKF has equal or lower position RMSE for this single run.')+' Do not generalize without Monte Carlo testing.</p>';$('status').textContent='Simulation complete — six graphs updated.'}catch(e){$('status').textContent='Simulation could not complete: '+e.message;console.error(e)}}
+$('scenario').addEventListener('change',()=>{for(let k of keys)$(k).value=defaults[k];let s=$('scenario').value;if(s==='uncertain'){$('priorPos').value=65;$('priorVel').value=1.2}else if(s==='bearing')$('bearingNoise').value=5;else if(s==='offaxis'){$('y0').value=145;$('priorPos').value=35}else if(s==='dropout'){$('dropStart').value=45;$('dropLength').value=40}else if(s==='mismatch'){$('qfactor').value=.05;$('accel').value=.015}run()});$('run').addEventListener('click',run);$('reset').addEventListener('click',()=>{$('scenario').value='nominal';for(let k of keys)$(k).value=defaults[k];run()});window.addEventListener('load',run);
+</script><script>function labs(){try{const v=k=>+document.getElementById('lab_'+k).value,m=v('mu'),d=v('sd'),r=v('range'),a=v('angle')*Math.PI/180,rn=v('rn'),bn=v('bn')*Math.PI/180,sx=v('sx'),sy=v('sy'),c=v('corr'),al=v('al'),T=v('drop'),sv=v('sv'),qa=v('qa');if(![m,d,r,a,rn,bn,sx,sy,c,al,T,sv,qa].every(Number.isFinite)||d<=0||r<=0||rn<=0||bn<=0||sx<=0||sy<=0||Math.abs(c)>=1||al<=0||T<0||sv<0||qa<0)throw Error('Invalid experiment parameters');const line=(x,y,name,mode='lines')=>({x,y,name,mode,type:'scatter'}),draw=(i,tr,x,y)=>Plotly.react('lab'+i,tr,{xaxis:{title:x,automargin:true},yaxis:{title:y,automargin:true},margin:{l:75,r:25,t:35,b:110},legend:{orientation:'h',y:-.32},paper_bgcolor:'white'},{responsive:true,displaylogo:false});let u=Array.from({length:101},(_,i)=>m+d*(i-50)/12.5),ang=Array.from({length:101},(_,i)=>i*2*Math.PI/100);draw(0,[line(u,u.map(x=>x*x),'Exact function'),line(u,u.map(x=>m*m+2*m*(x-m)),'EKF tangent'),line([m,m+d,m-d],[m*m,(m+d)**2,(m-d)**2],'UKF points','markers')],'Input','Output');let X=r*Math.cos(a),Y=r*Math.sin(a);draw(1,[line([0,X],[0,Y],'Line of sight'),line(ang.map(t=>X+3*(rn*Math.cos(t)*Math.cos(a)-r*bn*Math.sin(t)*Math.sin(a))),ang.map(t=>Y+3*(rn*Math.cos(t)*Math.sin(a)+r*bn*Math.sin(t)*Math.cos(a))),'3σ ellipse')],'x (m)','y (m)');let z=Math.sqrt(2)*al,px=[0,z*sx,0,-z*sx,0],py=[0,z*c*sy,z*sy*Math.sqrt(1-c*c),-z*c*sy,-z*sy*Math.sqrt(1-c*c)];draw(2,[... [1,2,3].map(k=>line(ang.map(t=>k*sx*Math.cos(t)),ang.map(t=>k*sy*(c*Math.cos(t)+Math.sqrt(1-c*c)*Math.sin(t))),k+'σ contour')),line(px,py,'Sigma points','markers')],'x (m)','y (m)');draw(3,[line(px.map((x,i)=>Math.hypot(X+x,Y+py[i])),px.map((x,i)=>Math.atan2(Y+py[i],X+x)*180/Math.PI),'Transformed points','markers')],'Range (m)','Bearing (deg)');let ts=ang.map(t=>T*t/(2*Math.PI));draw(4,[line(ts,ts.map(t=>Math.sqrt(.01+t*t*sv*sv+qa*t**3/3)),'Position uncertainty')],'Time (s)','1σ (m)');document.getElementById('labmetrics').textContent=`Exact / UKF mean: ${(m*m+d*d).toFixed(4)}; EKF mean: ${(m*m).toFixed(4)}. Exact / UKF variance: ${(4*m*m*d*d+2*d**4).toFixed(4)}; EKF variance: ${(4*m*m*d*d).toFixed(4)}. Transverse uncertainty: ${(r*bn).toFixed(5)} m.`;document.getElementById('labstatus').textContent='Experiments updated.'}catch(e){document.getElementById('labstatus').textContent=e.message}}window.addEventListener('load',labs);</script></body></html>
