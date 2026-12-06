@@ -1,0 +1,1777 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1" />
+  <title>C.3 Time, Anomalies &amp; Orbit Propagation | Interactive GNC &amp; Space Mechanics</title>
+  <link rel="stylesheet" href="styles.css" />
+
+  <script>
+    MathJax = {
+      tex: {
+        inlineMath: [['$', '$'], ['\\(', '\\)']],
+        displayMath: [['$$', '$$'], ['\\[', '\\]']]
+      }
+    };
+  </script>
+  <script defer src="https://cdn.jsdelivr.net/npm/mathjax@3/es5/tex-mml-chtml.js"></script>
+<style>.notes-content{line-height:1.75}.notes-content h2{margin-top:2.2rem;scroll-margin-top:1rem}.notes-content h3{margin-top:1.6rem}.math-block{overflow-x:auto}.notes-content table{width:100%;border-collapse:collapse;display:block;overflow-x:auto}.notes-content td,.notes-content th{padding:.65rem;border:1px solid #94a3b855}.lab,figure{border:1px solid #94a3b877;border-radius:12px;padding:1rem;margin:1.4rem 0}.lab svg,.diagram svg{width:100%;height:auto;max-height:420px;display:block}.lab label{display:block;margin:.7rem 0}.lab input[type=range]{width:100%;accent-color:#168b80}.lab button{margin:.3rem;padding:.5rem .8rem;cursor:pointer}.metrics{display:grid;grid-template-columns:repeat(auto-fit,minmax(155px,1fr));gap:.6rem}.metrics div{border:1px solid #94a3b855;padding:.6rem;border-radius:6px}.metrics strong{display:block;font-size:1.1rem}figcaption{font-size:.9rem;opacity:.85}.subtopic-nav{display:flex;flex-wrap:wrap;gap:.5rem}.subtopic-nav a{padding:.35rem .6rem}.lab small{display:block;margin-top:.7rem}</style><style>.lab pre{white-space:pre-wrap;overflow-wrap:anywhere}.lab input[type=checkbox]{width:auto}.lab canvas{width:100%;height:auto;max-height:400px}.lab select{padding:.4rem}.lab output{font-weight:bold}.notes-content h4{font-size:1.05rem}</style></head>
+
+<body><header class="notes-hero"><h1>C.3 Time, Anomalies &amp; Orbit Propagation</h1><p class="notes-tagline">Advanced orbital mechanics · Time evolution, numerical propagation and uncertainty</p><nav class="main-nav"><a href="index.html">Home</a> <a href="problem-bank.html">Problem Bank</a> <a href="tools.html">Tools</a> <a href="theory-notes.html" class="active">Theory Notes</a> <a href="about.html">About</a></nav></header><main class="page-main"><section class="notes-intro-card"><p><a href="theory-notes.html#advanced-domains">&larr; Back to Advanced Domains</a></p><h1>Domain C.3 — Time, Anomalies &amp; Orbit Propagation</h1><p><strong>Advanced Orbital Mechanics, Astrodynamics &amp; Spacecraft Navigation</strong></p>
+<p>Following C.1 — Advanced Two-Body Dynamics and C.2 — Orbital Geometry, COEs &amp; State Transformations, this domain introduces the time-dependent description of spacecraft motion.</p>
+<p>In C.1, we established why a spacecraft follows a conic trajectory under central gravitational attraction. In C.2, we established how the geometry, orientation and instantaneous state of that trajectory can be represented mathematically.</p>
+<p>However, knowing the shape and orientation of an orbit does not tell us where the spacecraft will be at a particular future epoch.</p>
+<p>C.3 addresses this fundamental astrodynamics problem:</p>
+<blockquote>
+<p>Given a spacecraft’s initial position, velocity and epoch, how can its position and velocity be determined at any subsequent or previous epoch, and how accurately can that prediction be trusted?</p>
+</blockquote>
+<p>Orbit propagation forms the mathematical foundation of spacecraft navigation, mission planning, autonomous rendezvous, collision avoidance, space situational awareness (SSA), orbit determination and interplanetary trajectory design.</p>
+<p>The objective of this domain is to develop the mathematical formulations, numerical algorithms, physical interpretations and engineering verification methods required to construct a reliable orbit propagator.</p>
+</section><nav class="subtopic-nav" aria-label="Chapter navigation"><strong>Jump to:</strong><a href="#c3-1">1. Time in Orbital Mechanics</a> <a href="#c3-2">2. Orbital Anomalies</a> <a href="#c3-3">3. Eccentric Anomaly</a> <a href="#c3-4">4. Mean Anomaly and Mean Motion</a> <a href="#c3-5">5. Kepler&#x27;s Equation — Mathematical Derivation</a> <a href="#c3-6">6. Numerical Solution of Kepler&#x27;s Equation</a> <a href="#c3-7">7. Elliptical Orbit Propagation Using Kepler&#x27;s Equation</a> <a href="#c3-8">8. Hyperbolic Anomaly and Escape Trajectories</a> <a href="#c3-9">9. Parabolic Motion and Barker&#x27;s Equation</a> <a href="#c3-10">10. Time of Flight Between Orbital Positions</a> <a href="#c3-11">11. Lagrange&amp;#x20;**MATHPLACEHOLDER156END**&amp;#x20;and&amp;#x20;**MATHPLACEHOLDER157END**&amp;#x20;Coefficients</a> <a href="#c3-12">12. Universal Variable Formulation</a> <a href="#c3-13">13. Stumpff Functions</a> <a href="#c3-14">14. Analytical Versus Numerical Orbit Propagation</a> <a href="#c3-15">15. Numerical Integration Methods</a> <a href="#c3-16">16. Interactive Numerical Integration and Error Laboratory</a> <a href="#c3-17">17. State Transition Matrix (STM)</a> <a href="#c3-18">18. Covariance Propagation and Orbital Uncertainty</a> <a href="#c3-19">19. Integrated Interactive Orbit Propagation Laboratory</a> <a href="#c3-20">20. Worked Numerical Example — 450 km Circular LEO</a> <a href="#c3-21">21. Orbit Propagation Accuracy and Conservation Checks</a> <a href="#c3-22">22. STM and Covariance Verification</a> <a href="#c3-23">23. Propagator Architecture for Spacecraft GNC</a> <a href="#c3-24">24. Applications in Spacecraft Engineering</a> <a href="#c3-25">25. Engineering Verification and Validation Matrix</a> <a href="#c3-26">26. Common Implementation Errors and Debugging</a> <a href="#c3-27">27. Consolidated Mathematical Reference</a> <a href="#c3-28">28. Summary — What C.3 Established</a> <a href="#key-takeaway">Key Takeaway</a></nav><article class="notes-content"><section id="c3-1"><h2>1. Time in Orbital Mechanics</h2>
+<h3 id="why-orbital-geometry-alone-is-insufficient"><strong>1.1 Why orbital geometry alone is insufficient</strong></h3>
+<p>Consider a spacecraft moving along an elliptical orbit.</p>
+<p>The classical orbital elements</p>
+<p>\[ a,\ e,\ i,\ \Omega,\ \omega \]</p>
+<p>describe the size, shape and orientation of the orbit.</p>
+<p>The sixth orbital element, the true anomaly \(\nu\), describes the instantaneous position of the spacecraft along that orbit.</p>
+<p>Two spacecraft may possess identical values of \(a,e,i,\Omega,\omega\), yet occupy completely different positions along the same orbit.</p>
+<p>Therefore, a complete orbital prediction requires both geometric information and a time reference.</p>
+<p>The propagation problem can be expressed as</p>
+<p>\[ \boxed{ (\mathbf r_0,\mathbf v_0,t_0) \longrightarrow (\mathbf r(t),\mathbf v(t),t) } \]</p>
+<p>where \(t_0\) is the initial epoch and</p>
+<p>\[ \Delta t=t-t_0 \]</p>
+<p>is the propagation interval.</p>
+<h3 id="epoch-and-time-systems"><strong>1.2 Epoch and time systems</strong></h3>
+<p>An epoch is the reference instant at which a spacecraft state or orbital element set is valid.</p>
+<p>Operational astrodynamics software must distinguish between several time systems.</p>
+<table>
+<colgroup>
+<col style="width: 25%" />
+<col style="width: 74%" />
+</colgroup>
+<thead>
+<tr class="header">
+<th>Time system</th>
+<th>Engineering application</th>
+</tr>
+</thead>
+<tbody>
+<tr class="odd">
+<td>UTC</td>
+<td>Ground operations, telemetry and civil timestamps</td>
+</tr>
+<tr class="even">
+<td>TAI</td>
+<td>Continuous atomic time reference</td>
+</tr>
+<tr class="odd">
+<td>TT</td>
+<td>Geocentric dynamical calculations</td>
+</tr>
+<tr class="even">
+<td>TDB</td>
+<td>Solar-system ephemerides and barycentric dynamics</td>
+</tr>
+<tr class="odd">
+<td>UT1</td>
+<td>Earth rotation and inertial-to-terrestrial transformations</td>
+</tr>
+<tr class="even">
+<td>GPS Time</td>
+<td>GNSS navigation and measurement timestamps</td>
+</tr>
+<tr class="odd">
+<td>Julian Date</td>
+<td>Continuous astronomical date representation</td>
+</tr>
+<tr class="even">
+<td>Modified Julian Date</td>
+<td>Compact astronomical epoch representation</td>
+</tr>
+</tbody>
+</table>
+<p>Modified Julian Date is defined by</p>
+<p>\[ \mathrm{MJD}=\mathrm{JD}-2400000.5 \]</p>
+<p>UTC contains leap-second adjustments and should not be treated as a uniformly increasing dynamical time coordinate across such adjustments without appropriate conversion.</p>
+<p>Incorrect time-system handling can introduce substantial navigation errors even when the underlying orbital dynamics model is correct.</p>
+<h3 id="timing-errors-and-spacecraft-position-uncertainty"><strong>1.3 Timing errors and spacecraft position uncertainty</strong></h3>
+<p>For a sufficiently small timing error,</p>
+<p>\[ \delta\mathbf r\approx\mathbf v\\,\delta t \]</p>
+<p>and</p>
+<p>\[ \delta\mathbf v\approx\mathbf a\\,\delta t \]</p>
+<p>For a spacecraft travelling at approximately \(7.6\ \mathrm{km/s}\) in low Earth orbit:</p>
+<div id="lab-timing" class="lab">
+
+</div>
+<p>First-order absolute position error due solely to an epoch mismatch.</p>
+<p>This is particularly important in GNSS navigation, optical tracking, sensor fusion, orbit determination, rendezvous navigation and time synchronization between onboard subsystems.</p>
+</section>
+<section id="c3-2"><h2>2. Orbital Anomalies</h2>
+<p>An anomaly is an angular parameter used to describe orbital position or orbital phase.</p>
+<p>Different anomalies are introduced because the spacecraft’s physical angular position does not generally increase uniformly with time.</p>
+<p>For elliptical motion, three fundamental anomalies are used:</p>
+<ul>
+<li>True anomaly \(\nu\).</li>
+<li>Eccentric anomaly \(E\).</li>
+<li>Mean anomaly \(M\).</li>
+</ul>
+<p>Hyperbolic trajectories introduce the hyperbolic anomaly \(H\), while parabolic trajectories can be described using Barker’s variable.</p>
+<h3 id="true-anomaly"><strong>2.1 True anomaly</strong></h3>
+<p>The true anomaly is the physical angle measured in the orbital plane from the periapsis direction to the spacecraft position vector, in the direction of orbital motion.</p>
+<p>The conic trajectory equation established in C.1 is</p>
+<p>\[ \boxed{r=\frac{p}{1+e\cos\nu}} \]</p>
+<p>where</p>
+<p>\[ p=\frac{h^2}{\mu} \]</p>
+<p>and, for an ellipse,</p>
+<p>\[ p=a(1-e^2) \]</p>
+<p>The true anomaly directly determines the spacecraft’s instantaneous radial distance.</p>
+<p>At periapsis,</p>
+<p>\[ \nu=0,\qquad r_p=a(1-e) \]</p>
+<p>At apoapsis,</p>
+<p>\[ \nu=\pi,\qquad r_a=a(1+e) \]</p>
+<h3 id="why-true-anomaly-is-nonlinear-in-time"><strong>2.2 Why true anomaly is nonlinear in time</strong></h3>
+<p>Conservation of specific angular momentum gives</p>
+<p>\[ h=r^2\dot{\nu} \]</p>
+<p>Therefore,</p>
+<p>\[ \boxed{\dot{\nu}=\frac{h}{r^2}} \]</p>
+<p>Substituting the orbital trajectory equation,</p>
+<p>\[ \dot{\nu} = \sqrt{\frac{\mu}{p^3}} (1+e\cos\nu)^2 \]</p>
+<p>Consequently, the spacecraft moves through true anomaly more rapidly near periapsis and more slowly near apoapsis.</p>
+<p>This behavior is a direct consequence of Kepler’s second law.</p>
+<p>For a circular orbit, \(r=a\) is constant, and therefore</p>
+<p>\[ \dot{\nu}=\sqrt{\frac{\mu}{a^3}}=n \]</p>
+<p>where \(n\) is the mean motion.</p>
+<p>Only in the circular case does the physical orbital phase increase uniformly with time, assuming a fixed reference direction.</p>
+</section>
+<section id="c3-3"><h2>3. Eccentric Anomaly</h2>
+<h3 id="geometric-construction"><strong>3.1 Geometric construction</strong></h3>
+<p>The eccentric anomaly is an auxiliary angle defined using a circle circumscribing an elliptical orbit.</p>
+<p>The auxiliary circle has radius equal to the semi-major axis \(a\).</p>
+<p>The spacecraft’s position on the ellipse is projected parallel to the minor axis onto this auxiliary circle.</p>
+<p>The eccentric anomaly is measured at the geometric center of the ellipse, whereas the true anomaly is measured at the occupied focus.</p>
+<div id="lab-geometry" class="lab">
+
+</div>
+<h3 id="cartesian-representation-using-eccentric-anomaly"><strong>3.2 Cartesian representation using eccentric anomaly</strong></h3>
+<p>The ellipse in center-referenced coordinates satisfies</p>
+<p>\[ \frac{x_c^2}{a^2}+\frac{y_c^2}{b^2}=1 \]</p>
+<p>where</p>
+<p>\[ b=a\sqrt{1-e^2} \]</p>
+<p>Using the eccentric anomaly,</p>
+<p>\[ x_c=a\cos E \]</p>
+<p>\[ y_c=b\sin E \]</p>
+<p>Translating the coordinate origin from the geometric center to the occupied focus gives the perifocal coordinates</p>
+<p>\[ \boxed{x_P=a(\cos E-e)} \]</p>
+<p>\[ \boxed{y_P=a\sqrt{1-e^2}\sin E} \]</p>
+<p>Thus,</p>
+<p>\[ \mathbf r_{PQW}= \begin{bmatrix} a(\cos E-e)\\\ a\sqrt{1-e^2}\sin E\\\ 0 \end{bmatrix} \]</p>
+<h3 id="radial-distance-in-terms-of-eccentric-anomaly"><strong>3.3 Radial distance in terms of eccentric anomaly</strong></h3>
+<p>The radial distance is</p>
+<p>\[ r=\sqrt{x_P^2+y_P^2} \]</p>
+<p>Substituting,</p>
+<p>\[ r^2=a^2 \left[ (\cos E-e)^2+(1-e^2)\sin^2E \right] \]</p>
+<p>Expanding and simplifying,</p>
+<p>\[ r^2=a^2(1-e\cos E)^2 \]</p>
+<p>Therefore,</p>
+<p>\[ \boxed{r=a(1-e\cos E)} \]</p>
+<p>This expression is extensively used in analytical orbit propagation and orbital velocity calculations.</p>
+<h3 id="transformation-between-true-and-eccentric-anomalies"><strong>3.4 Transformation between true and eccentric anomalies</strong></h3>
+<p>From the perifocal coordinates,</p>
+<p>\[ \cos\nu=\frac{\cos E-e}{1-e\cos E} \]</p>
+<p>\[ \sin\nu= \frac{\sqrt{1-e^2}\sin E}{1-e\cos E} \]</p>
+<p>The half-angle relationship becomes</p>
+<p>\[ \boxed{ \tan\frac{\nu}{2} = \sqrt{\frac{1+e}{1-e}} \tan\frac{E}{2} } \]</p>
+<p>The inverse relationship is</p>
+<p>\[ \boxed{ \tan\frac{E}{2} = \sqrt{\frac{1-e}{1+e}} \tan\frac{\nu}{2} } \]</p>
+<p>For computational implementations, quadrant-safe formulations are preferable:</p>
+<p>\[ \nu= \operatorname{atan2} \left( \sqrt{1-e^2}\sin E,\\, \cos E-e \right) \]</p>
+<p>\[ E= \operatorname{atan2} \left( \sqrt{1-e^2}\sin\nu,\\, e+\cos\nu \right) \]</p>
+<p>Using an ordinary inverse tangent can produce incorrect orbital quadrants.</p>
+</section>
+<section id="c3-4"><h2>4. Mean Anomaly and Mean Motion</h2>
+<h3 id="definition-of-mean-anomaly"><strong>4.1 Definition of mean anomaly</strong></h3>
+<p>The mean anomaly is a time-based orbital phase parameter that increases uniformly under ideal elliptical two-body motion.</p>
+<p>It is not generally the physical angle of the spacecraft.</p>
+<p>It is defined as</p>
+<p>\[ \boxed{M=n(t-\tau)} \]</p>
+<p>where \(\tau\) is the epoch of periapsis passage and \(n\) is the mean motion.</p>
+<h3 id="mean-motion"><strong>4.2 Mean motion</strong></h3>
+<p>Kepler’s third law gives</p>
+<p>\[ T=2\pi\sqrt{\frac{a^3}{\mu}} \]</p>
+<p>Therefore,</p>
+<p>\[ n=\frac{2\pi}{T} \]</p>
+<p>or</p>
+<p>\[ \boxed{n=\sqrt{\frac{\mu}{a^3}}} \]</p>
+<p>Mean motion has units of radians per second.</p>
+<p>The mean anomaly at a future epoch is</p>
+<p>\[ \boxed{M(t)=M_0+n(t-t_0)} \]</p>
+<p>This is the fundamental time-update equation for an ideal elliptical Keplerian orbit.</p>
+<h3 id="comparison-of-orbital-anomalies"><strong>4.3 Comparison of orbital anomalies</strong></h3>
+<table>
+<colgroup>
+<col style="width: 29%" />
+<col style="width: 19%" />
+<col style="width: 27%" />
+<col style="width: 23%" />
+</colgroup>
+<thead>
+<tr class="header">
+<th>Property</th>
+<th>True anomaly</th>
+<th>Eccentric anomaly</th>
+<th>Mean anomaly</th>
+</tr>
+</thead>
+<tbody>
+<tr class="odd">
+<td>Symbol</td>
+<td>\(\nu\)</td>
+<td>\(E\)</td>
+<td>\(M\)</td>
+</tr>
+<tr class="even">
+<td>Physical spacecraft angle</td>
+<td>Yes</td>
+<td>No</td>
+<td>No</td>
+</tr>
+<tr class="odd">
+<td>Reference</td>
+<td>Occupied focus</td>
+<td>Ellipse center</td>
+<td>Time since periapsis</td>
+</tr>
+<tr class="even">
+<td>Uniform in time</td>
+<td>Generally no</td>
+<td>Generally no</td>
+<td>Yes</td>
+</tr>
+<tr class="odd">
+<td>Primary purpose</td>
+<td>Physical position</td>
+<td>Geometric transformation</td>
+<td>Time propagation</td>
+</tr>
+<tr class="even">
+<td>Circular limit</td>
+<td>\(M\)</td>
+<td>\(M\)</td>
+<td>\(M\)</td>
+</tr>
+</tbody>
+</table>
+<p>For an elliptical orbit,</p>
+<p>\[ M=E-e\sin E \]</p>
+<p>At the circular limit,</p>
+<p>\[ e=0 \]</p>
+<p>and hence</p>
+<p>\[ M=E=\nu \]</p>
+<p>provided the same phase origin is used.</p>
+<h3 id="anomaly-evolution-throughout-an-orbital-period"><strong>4.4 Anomaly evolution throughout an orbital period</strong></h3>
+<div id="lab-anomalies" class="lab">
+
+</div>
+<p>Increasing eccentricity produces increasingly nonlinear true-anomaly evolution.</p>
+<p>The graph demonstrates that a spacecraft does not travel through equal angular increments during equal time intervals unless the orbit is circular.</p>
+</section>
+<section id="c3-5"><h2>5. Kepler&#x27;s Equation — Mathematical Derivation</h2>
+<p>Kepler’s equation connects orbital geometry to elapsed time.</p>
+<p>It is one of the most important equations in celestial mechanics and spacecraft trajectory prediction.</p>
+<h3 id="conservation-of-swept-area"><strong>5.1 Conservation of swept area</strong></h3>
+<p>From conservation of angular momentum,</p>
+<p>\[ \frac{dA}{dt}=\frac{h}{2} \]</p>
+<p>Integrating from periapsis passage to a subsequent orbital position,</p>
+<p>\[ A=\frac{h}{2}(t-\tau) \]</p>
+<p>The same swept area can be calculated geometrically using the eccentric anomaly.</p>
+<h3 id="area-swept-using-eccentric-anomaly"><strong>5.2 Area swept using eccentric anomaly</strong></h3>
+<p>The differential swept area is</p>
+<p>\[ dA=\frac12(x_P\\,dy_P-y_P\\,dx_P) \]</p>
+<p>Using</p>
+<p>\[ x_P=a(\cos E-e) \]</p>
+<p>\[ y_P=b\sin E \]</p>
+<p>we obtain</p>
+<p>\[ dx_P=-a\sin E\\,dE \]</p>
+<p>\[ dy_P=b\cos E\\,dE \]</p>
+<p>Substitution gives</p>
+<p>\[ dA= \frac{ab}{2} \left[ (\cos E-e)\cos E+\sin^2E \right]dE \]</p>
+<p>Therefore,</p>
+<p>\[ dA=\frac{ab}{2}(1-e\cos E)dE \]</p>
+<p>Integrating from \(E=0\) to \(E\),</p>
+<p>\[ \boxed{A=\frac{ab}{2}(E-e\sin E)} \]</p>
+<p>Equating the dynamical and geometrical expressions,</p>
+<p>\[ \frac{h}{2}(t-\tau) = \frac{ab}{2}(E-e\sin E) \]</p>
+<p>Thus,</p>
+<p>\[ E-e\sin E=\frac{h}{ab}(t-\tau) \]</p>
+<p>Since</p>
+<p>\[ h=\sqrt{\mu a(1-e^2)} \]</p>
+<p>and</p>
+<p>\[ b=a\sqrt{1-e^2} \]</p>
+<p>we obtain</p>
+<p>\[ \frac{h}{ab} = \sqrt{\frac{\mu}{a^3}} =n \]</p>
+<p>Finally,</p>
+<p>\[ \boxed{M=E-e\sin E} \]</p>
+<p>This is <strong>Kepler’s equation for elliptical motion</strong>.</p>
+<h3 id="physical-interpretation"><strong>5.3 Physical interpretation</strong></h3>
+<p>The term \(E\) represents the auxiliary angular position.</p>
+<p>The correction term \(e\sin E\) accounts for the displacement of the occupied focus from the geometric center and the resulting nonuniform orbital motion.</p>
+<p>When eccentricity increases, the relationship between elapsed time and physical orbital position becomes more nonlinear.</p>
+<p>Kepler’s equation is transcendental: in general, it cannot be rearranged into a finite elementary expression for \(E\) as a function of \(M\).</p>
+<p>Consequently, numerical root-solving algorithms are required.</p>
+</section>
+<section id="c3-6"><h2>6. Numerical Solution of Kepler&#x27;s Equation</h2>
+<h3 id="root-finding-formulation"><strong>6.1 Root-finding formulation</strong></h3>
+<p>Given \(M\) and \(e\), define</p>
+<p>\[ F(E)=E-e\sin E-M \]</p>
+<p>The objective is to find \(E\) satisfying</p>
+<p>\[ F(E)=0 \]</p>
+<p>The derivative is</p>
+<p>\[ F'(E)=1-e\cos E \]</p>
+<p>For elliptical orbits with \(0\leq e&lt;1\),</p>
+<p>\[ F'(E)&gt;0 \]</p>
+<p>Therefore, the unwrapped equation is strictly monotonic and has a unique root.</p>
+<h3 id="newtonraphson-derivation"><strong>6.2 Newton–Raphson derivation</strong></h3>
+<p>Using a first-order Taylor expansion,</p>
+<p>\[ F(E_k+\Delta E) \approx F(E_k)+F'(E_k)\Delta E \]</p>
+<p>Setting the next approximation to zero,</p>
+<p>\[ 0=F(E_k)+F'(E_k)\Delta E \]</p>
+<p>Hence,</p>
+<p>\[ \Delta E=-\frac{F(E_k)}{F'(E_k)} \]</p>
+<p>The iterative solution becomes</p>
+<p>\[ \boxed{ E_{k+1} = E_k- \frac{E_k-e\sin E_k-M} {1-e\cos E_k} } \]</p>
+<p>Iterations continue until the required convergence conditions are satisfied.</p>
+<h3 id="initial-guess-selection"><strong>6.3 Initial guess selection</strong></h3>
+<p>For small eccentricities,</p>
+<p>\[ E_0=M \]</p>
+<p>is generally sufficient.</p>
+<p>A first-order improved approximation is</p>
+<p>\[ E_0=M+e\sin M \]</p>
+<p>For highly eccentric elliptical trajectories, especially near periapsis, more robust initial guesses and safeguarded root-finding methods may be necessary.</p>
+<p>A guaranteed root bracket follows from</p>
+<p>\[ E-M=e\sin E \]</p>
+<p>and therefore</p>
+<p>\[ \boxed{M-e\leq E\leq M+e} \]</p>
+<p>This bracket can be combined with Newton iteration and bisection to prevent uncontrolled iteration.</p>
+<h3 id="interactive-newtonraphson-convergence-laboratory"><strong>6.4 Interactive Newton–Raphson convergence laboratory</strong></h3>
+<div id="lab-newton" class="lab">
+
+</div>
+<h3 id="numerical-convergence-and-failure-handling"><strong>6.5 Numerical convergence and failure handling</strong></h3>
+<p>A flight-quality implementation should not simply execute a fixed number of iterations and assume success.</p>
+<p>It should monitor the residual,</p>
+<p>\[ |E-e\sin E-M|&lt;\epsilon_F \]</p>
+<p>and the iteration correction,</p>
+<p>\[ |E_{k+1}-E_k|&lt;\epsilon_E \]</p>
+<p>It should also enforce maximum iteration limits, finite-value checks, input-domain validation and fallback algorithms.</p>
+<table>
+<colgroup>
+<col style="width: 27%" />
+<col style="width: 25%" />
+<col style="width: 46%" />
+</colgroup>
+<thead>
+<tr class="header">
+<th>Method</th>
+<th>Convergence behavior</th>
+<th>Engineering consideration</th>
+</tr>
+</thead>
+<tbody>
+<tr class="odd">
+<td>Fixed-point iteration</td>
+<td>Linear</td>
+<td>Simple but slow at high eccentricity</td>
+</tr>
+<tr class="even">
+<td>Newton–Raphson</td>
+<td>Locally quadratic</td>
+<td>Sensitive to poor initial guesses</td>
+</tr>
+<tr class="odd">
+<td>Halley’s method</td>
+<td>Locally cubic</td>
+<td>Requires second derivative</td>
+</tr>
+<tr class="even">
+<td>Bisection</td>
+<td>Linear</td>
+<td>Reliable with a valid bracket</td>
+</tr>
+<tr class="odd">
+<td>Safeguarded Newton</td>
+<td>Hybrid</td>
+<td>Combines efficiency and robustness</td>
+</tr>
+</tbody>
+</table>
+<p>For an onboard GNC implementation, deterministic execution time and reliable failure reporting may be as important as nominal convergence speed.</p>
+</section>
+<section id="c3-7"><h2>7. Elliptical Orbit Propagation Using Kepler&#x27;s Equation</h2>
+<h3 id="complete-propagation-sequence"><strong>7.1 Complete propagation sequence</strong></h3>
+<p>Suppose the initial orbital elements and epoch are known:</p>
+<p>\[ (a,e,i,\Omega,\omega,\nu_0,t_0) \]</p>
+<p>The objective is to determine the spacecraft state at \(t_1\).</p>
+<p><strong>Initial orbital elements and epoch</strong></p>
+<p>a, e, i, Ω, ω, ν₀, t₀</p>
+<p><strong>Convert initial true anomaly</strong></p>
+<p>ν₀ → E₀ → M₀</p>
+<p><strong>Calculate mean motion</strong></p>
+<p>n = √(μ/a³)</p>
+<p><strong>Advance mean anomaly in time</strong></p>
+<p>M₁ = M₀ + nΔt</p>
+<p><strong>Solve Kepler’s equation</strong></p>
+<p>M₁ = E₁ − e sin E₁</p>
+<p><strong>Recover physical orbital position</strong></p>
+<p>E₁ → ν₁, r₁</p>
+<p><strong>Calculate perifocal state</strong></p>
+<p>Position and velocity in PQW</p>
+<p><strong>Transform into inertial frame</strong></p>
+<p>rECI(t₁), vECI(t₁)</p>
+<h3 id="perifocal-position-and-velocity"><strong>7.2 Perifocal position and velocity</strong></h3>
+<p>Using the propagated eccentric anomaly,</p>
+<p>\[ \mathbf r_{PQW} = \begin{bmatrix} a(\cos E-e)\\\ a\sqrt{1-e^2}\sin E\\\ 0 \end{bmatrix} \]</p>
+<p>Differentiating Kepler’s equation,</p>
+<p>\[ \dot M=(1-e\cos E)\dot E \]</p>
+<p>Since \(\dot M=n\),</p>
+<p>\[ \boxed{\dot E=\frac{n}{1-e\cos E}} \]</p>
+<p>Differentiating the position components,</p>
+<p>\[ \boxed{ \mathbf v_{PQW} = \frac{na}{1-e\cos E} \begin{bmatrix} -\sin E\\\ \sqrt{1-e^2}\cos E\\\ 0 \end{bmatrix} } \]</p>
+<p>Alternatively, using true anomaly,</p>
+<p>\[ \mathbf r_{PQW} = \frac{p}{1+e\cos\nu} \begin{bmatrix} \cos\nu\\\ \sin\nu\\\ 0 \end{bmatrix} \]</p>
+<p>\[ \mathbf v_{PQW} = \sqrt{\frac{\mu}{p}} \begin{bmatrix} -\sin\nu\\\ e+\cos\nu\\\ 0 \end{bmatrix} \]</p>
+<p>The inertial state is obtained using the perifocal-to-inertial transformation developed in C.2:</p>
+<p>\[ \mathbf r_I=C_{I\leftarrow PQW}\mathbf r_{PQW} \]</p>
+<p>\[ \mathbf v_I=C_{I\leftarrow PQW}\mathbf v_{PQW} \]</p>
+</section>
+<section id="c3-8"><h2>8. Hyperbolic Anomaly and Escape Trajectories</h2>
+<p>Elliptical anomaly formulations are not applicable to unbound hyperbolic trajectories.</p>
+<p>Hyperbolic motion occurs when</p>
+<p>\[ e&gt;1,\qquad \varepsilon&gt;0 \]</p>
+<p>Using the signed semi-major axis convention,</p>
+<p>\[ a&lt;0 \]</p>
+<p>Define the positive quantity</p>
+<p>\[ A=-a=|a| \]</p>
+<h3 id="hyperbolic-geometry"><strong>8.1 Hyperbolic geometry</strong></h3>
+<p>The perifocal position can be represented using hyperbolic anomaly \(H\):</p>
+<p>\[ x_P=A(e-\cosh H) \]</p>
+<p>\[ y_P=A\sqrt{e^2-1}\sinh H \]</p>
+<p>The radial distance is</p>
+<p>\[ \boxed{r=A(e\cosh H-1)} \]</p>
+<p>At periapsis,</p>
+<p>\[ H=0 \]</p>
+<p>and therefore</p>
+<p>\[ r_p=A(e-1) \]</p>
+<h3 id="transformation-between-true-and-hyperbolic-anomalies"><strong>8.2 Transformation between true and hyperbolic anomalies</strong></h3>
+<p>The relationship is</p>
+<p>\[ \boxed{ \tanh\frac{H}{2} = \sqrt{\frac{e-1}{e+1}} \tan\frac{\nu}{2} } \]</p>
+<p>Equivalently,</p>
+<p>\[ \sinh H= \frac{\sqrt{e^2-1}\sin\nu} {1+e\cos\nu} \]</p>
+<p>\[ \cosh H= \frac{e+\cos\nu}{1+e\cos\nu} \]</p>
+<p>The physically accessible true anomaly is bounded by the asymptotic directions:</p>
+<p>\[ -\nu_\infty&lt;\nu&lt;\nu_\infty \]</p>
+<p>where</p>
+<p>\[ \nu_\infty=\cos^{-1}\left(-\frac1e\right) \]</p>
+<p>Unlike an elliptical orbit, a hyperbolic trajectory does not repeat periodically.</p>
+<h3 id="hyperbolic-keplers-equation"><strong>8.3 Hyperbolic Kepler’s equation</strong></h3>
+<p>Using the same swept-area principle, the hyperbolic Kepler equation becomes</p>
+<p>\[ \boxed{M_h=e\sinh H-H} \]</p>
+<p>where</p>
+<p>\[ M_h=n_h(t-\tau) \]</p>
+<p>and</p>
+<p>\[ \boxed{n_h=\sqrt{\frac{\mu}{A^3}}} \]</p>
+<p>The hyperbolic mean motion is a time-scaling parameter, not an orbital revolution frequency.</p>
+<h3 id="newtonraphson-solution"><strong>8.4 Newton–Raphson solution</strong></h3>
+<p>Define</p>
+<p>\[ F(H)=e\sinh H-H-M_h \]</p>
+<p>Then</p>
+<p>\[ F'(H)=e\cosh H-1 \]</p>
+<p>The iterative solution is</p>
+<p>\[ \boxed{ H_{k+1} = H_k- \frac{e\sinh H_k-H_k-M_h} {e\cosh H_k-1} } \]</p>
+<p>An initial approximation sometimes used is</p>
+<p>\[ H_0=\operatorname{asinh}\left(\frac{M_h}{e}\right) \]</p>
+<p>Near the parabolic limit or for extreme time intervals, additional safeguards may be required.</p>
+<h3 id="hyperbolic-trajectory-visualization"><strong>8.5 Hyperbolic trajectory visualization</strong></h3>
+<div id="lab-hyper" class="lab">
+
+</div>
+<p>The trajectory is normalized by periapsis radius. Distant positions may extend beyond the plotting window.</p>
+<p>Hyperbolic propagation is essential for planetary arrival, planetary departure, escape trajectories, gravity-assist design and interplanetary mission analysis.</p>
+</section>
+<section id="c3-9"><h2>9. Parabolic Motion and Barker&#x27;s Equation</h2>
+<p>The parabolic trajectory represents the boundary between bound and unbound Keplerian motion.</p>
+<p>For a parabola,</p>
+<p>\[ e=1,\qquad \varepsilon=0 \]</p>
+<p>The semi-major axis is not finite, making the conventional elliptical mean-motion formulation unsuitable.</p>
+<h3 id="barkers-variable"><strong>9.1 Barker’s variable</strong></h3>
+<p>Define</p>
+<p>\[ D=\tan\frac{\nu}{2} \]</p>
+<p>Using the parabolic trajectory equation,</p>
+<p>\[ r=\frac{p}{1+\cos\nu} \]</p>
+<p>and the half-angle identity,</p>
+<p>\[ \boxed{r=\frac{p}{2}(1+D^2)} \]</p>
+<h3 id="derivation-of-barkers-equation"><strong>9.2 Derivation of Barker’s equation</strong></h3>
+<p>From conservation of angular momentum,</p>
+<p>\[ dt=\frac{r^2}{h}d\nu \]</p>
+<p>Since</p>
+<p>\[ d\nu=\frac{2}{1+D^2}dD \]</p>
+<p>and</p>
+<p>\[ h=\sqrt{\mu p} \]</p>
+<p>we obtain</p>
+<p>\[ dt=\frac12\sqrt{\frac{p^3}{\mu}} (1+D^2)dD \]</p>
+<p>Integrating from periapsis,</p>
+<p>\[ \boxed{ t-\tau= \frac12\sqrt{\frac{p^3}{\mu}} \left(D+\frac{D^3}{3}\right) } \]</p>
+<p>This is Barker’s equation.</p>
+<p>Since \(p=2r_p\), it can also be written as</p>
+<p>\[ t-\tau= \sqrt{\frac{2r_p^3}{\mu}} \left(D+\frac{D^3}{3}\right) \]</p>
+<h3 id="analytical-inversion"><strong>9.3 Analytical inversion</strong></h3>
+<p>Define</p>
+<p>\[ B=2\sqrt{\frac{\mu}{p^3}}(t-\tau) \]</p>
+<p>Then</p>
+<p>\[ D+\frac{D^3}{3}=B \]</p>
+<p>A real-valued solution is</p>
+<p>\[ \boxed{ D=2\sinh\left[ \frac13\operatorname{asinh} \left(\frac{3B}{2}\right) \right] } \]</p>
+<p>The true anomaly is recovered using</p>
+<p>\[ \nu=2\tan^{-1}D \]</p>
+<p>Parabolic motion is particularly important for understanding escape-energy boundaries and developing robust propagators that remain valid as eccentricity approaches unity.</p>
+</section>
+<section id="c3-10"><h2>10. Time of Flight Between Orbital Positions</h2>
+<p>Time of flight is the elapsed time required for a spacecraft to travel between two specified positions along a given trajectory.</p>
+<p>It is fundamental to maneuver scheduling, rendezvous timing, Lambert targeting, launch-window design and spacecraft interception.</p>
+<h3 id="elliptical-time-of-flight"><strong>10.1 Elliptical time of flight</strong></h3>
+<p>Given two true anomalies,</p>
+<p>\[ \nu_1,\qquad \nu_2 \]</p>
+<p>convert them into eccentric anomalies,</p>
+<p>\[ E_1,\qquad E_2 \]</p>
+<p>Calculate the corresponding mean anomalies:</p>
+<p>\[ M_1=E_1-e\sin E_1 \]</p>
+<p>\[ M_2=E_2-e\sin E_2 \]</p>
+<p>The elapsed time is</p>
+<p>\[ \boxed{ \Delta t= \sqrt{\frac{a^3}{\mu}} \left[ E_2-E_1-e(\sin E_2-\sin E_1) \right] } \]</p>
+<p>The anomalies must be unwrapped consistently with the intended direction of travel.</p>
+<p>For additional complete revolutions,</p>
+<p>\[ \boxed{ \Delta t=\frac{\Delta M+2\pi N}{n} } \]</p>
+<p>where \(\Delta M\) represents the selected forward phase interval and \(N\) is the number of additional complete revolutions.</p>
+<h3 id="hyperbolic-time-of-flight"><strong>10.2 Hyperbolic time of flight</strong></h3>
+<p>For a hyperbolic trajectory,</p>
+<p>\[ \boxed{ \Delta t= \sqrt{\frac{A^3}{\mu}} \left[ e(\sinh H_2-\sinh H_1)-(H_2-H_1) \right] } \]</p>
+<p>There is no multiple-revolution ambiguity because hyperbolic trajectories are open.</p>
+<h3 id="parabolic-time-of-flight"><strong>10.3 Parabolic time of flight</strong></h3>
+<p>Using Barker’s variable,</p>
+<p>\[ \boxed{ \Delta t= \frac12\sqrt{\frac{p^3}{\mu}} \left[ D_2-D_1+\frac{D_2^3-D_1^3}{3} \right] } \]</p>
+<h3 id="interactive-orbital-time-of-flight-laboratory"><strong>10.4 Interactive orbital time-of-flight laboratory</strong></h3>
+<div id="lab-tof" class="lab">
+
+</div>
+<p>An important distinction is that this calculation determines the time of flight <strong>along a known orbit</strong>. Lambert’s problem instead determines a transfer orbit connecting two position vectors within a specified time of flight.</p>
+</section>
+<section id="c3-11"><h2>11. Lagrange&amp;#x20;**MATHPLACEHOLDER156END**&amp;#x20;and&amp;#x20;**MATHPLACEHOLDER157END**&amp;#x20;Coefficients</h2>
+<h3 id="motivation"><strong>11.1 Motivation</strong></h3>
+<p>Classical orbital-element propagation requires conversion between Cartesian states and orbital elements.</p>
+<p>This can introduce numerical difficulties near circular, equatorial or nearly parabolic trajectories.</p>
+<p>The Lagrange coefficient formulation propagates the Cartesian state directly under two-body dynamics.</p>
+<p>The propagated position is expressed as</p>
+<p>\[ \boxed{\mathbf r=f\mathbf r_0+g\mathbf v_0} \]</p>
+<p>The propagated velocity is</p>
+<p>\[ \boxed{ \mathbf v=\dot f\mathbf r_0+\dot g\mathbf v_0 } \]</p>
+<p>where \(f,g,\dot f,\dot g\) are scalar functions determined by the initial state, gravitational parameter and propagation interval.</p>
+<h3 id="physical-interpretation"><strong>11.2 Physical interpretation</strong></h3>
+<p>The propagated position is a linear combination of the initial position and velocity vectors. This is possible because ideal two-body motion remains in the plane defined by those initial vectors.</p>
+<p>The coefficients themselves depend nonlinearly on the initial state.</p>
+<h3 id="initial-conditions"><strong>11.3 Initial conditions</strong></h3>
+<p>At the initial epoch,</p>
+<p>\[ f(t_0)=1,\qquad g(t_0)=0 \]</p>
+<p>\[ \dot f(t_0)=0,\qquad \dot g(t_0)=1 \]</p>
+<p>Therefore,</p>
+<p>\[ \mathbf r(t_0)=\mathbf r_0 \]</p>
+<p>\[ \mathbf v(t_0)=\mathbf v_0 \]</p>
+<h3 id="elliptical-lagrange-coefficients"><strong>11.4 Elliptical Lagrange coefficients</strong></h3>
+<p>For elliptical motion, define</p>
+<p>\[ \Delta E=E-E_0 \]</p>
+<p>Then</p>
+<p>\[ \boxed{ f=1-\frac{a}{r_0}(1-\cos\Delta E) } \]</p>
+<p>\[ \boxed{ g=\Delta t- \sqrt{\frac{a^3}{\mu}} (\Delta E-\sin\Delta E) } \]</p>
+<p>The derivatives are</p>
+<p>\[ \boxed{ \dot f= -\frac{\sqrt{\mu a}}{rr_0}\sin\Delta E } \]</p>
+<p>\[ \boxed{ \dot g= 1-\frac{a}{r}(1-\cos\Delta E) } \]</p>
+<p>These expressions recover the propagated position and velocity without requiring a separate perifocal-to-inertial transformation.</p>
+<h3 id="formulation-using-true-anomaly-change"><strong>11.5 Formulation using true-anomaly change</strong></h3>
+<p>For nonradial Keplerian motion, the coefficients can also be expressed using</p>
+<p>\[ \Delta\nu=\nu-\nu_0 \]</p>
+<p>\[ f=1-\frac{r}{p}(1-\cos\Delta\nu) \]</p>
+<p>\[ g=\frac{rr_0}{h}\sin\Delta\nu \]</p>
+<p>\[ \dot g=1-\frac{r_0}{p}(1-\cos\Delta\nu) \]</p>
+<p>The corresponding \(\dot f\) can be obtained through a nonsingular equivalent formulation or from the coefficient identity when \(g\neq0\).</p>
+<h3 id="fundamental-lagrange-identity"><strong>11.6 Fundamental Lagrange identity</strong></h3>
+<p>Angular momentum at the propagated epoch is</p>
+<p>\[ \mathbf h=\mathbf r\times\mathbf v \]</p>
+<p>Substituting the coefficient expressions,</p>
+<p>\[ \mathbf h= (f\mathbf r_0+g\mathbf v_0) \times (\dot f\mathbf r_0+\dot g\mathbf v_0) \]</p>
+<p>Simplifying,</p>
+<p>\[ \mathbf h= (f\dot g-\dot f g) (\mathbf r_0\times\mathbf v_0) \]</p>
+<p>Conservation of angular momentum requires</p>
+<p>\[ \boxed{f\dot g-\dot f g=1} \]</p>
+<p>This identity provides an important numerical consistency check for a Kepler propagator.</p>
+<h3 id="dimensional-consistency"><strong>11.7 Dimensional consistency</strong></h3>
+<table>
+<thead>
+<tr class="header">
+<th>Coefficient</th>
+<th>Units</th>
+</tr>
+</thead>
+<tbody>
+<tr class="odd">
+<td>\(f\)</td>
+<td>Dimensionless</td>
+</tr>
+<tr class="even">
+<td>\(g\)</td>
+<td>Seconds</td>
+</tr>
+<tr class="odd">
+<td>\(\dot f\)</td>
+<td>Inverse seconds</td>
+</tr>
+<tr class="even">
+<td>\(\dot g\)</td>
+<td>Dimensionless</td>
+</tr>
+</tbody>
+</table>
+<p>Incorrect coefficient units can introduce major state propagation errors.</p>
+<p>A further distinction is that the Lagrange coefficient matrix is <strong>not generally the full Cartesian state transition matrix</strong>, because its coefficients depend on the initial state.</p>
+</section>
+<section id="c3-12"><h2>12. Universal Variable Formulation</h2>
+<h3 id="motivation-for-a-unified-propagator"><strong>12.1 Motivation for a unified propagator</strong></h3>
+<p>The conventional anomaly formulations require separate equations for each orbit type.</p>
+<table>
+<thead>
+<tr class="header">
+<th>Orbit type</th>
+<th>Time parameter</th>
+</tr>
+</thead>
+<tbody>
+<tr class="odd">
+<td>Elliptical</td>
+<td>Eccentric anomaly \(E\)</td>
+</tr>
+<tr class="even">
+<td>Parabolic</td>
+<td>Barker’s variable \(D\)</td>
+</tr>
+<tr class="odd">
+<td>Hyperbolic</td>
+<td>Hyperbolic anomaly \(H\)</td>
+</tr>
+</tbody>
+</table>
+<p>A robust general-purpose orbit propagator should ideally avoid switching between unrelated formulations, particularly when</p>
+<p>\[ e\rightarrow1 \]</p>
+<p>The universal variable formulation provides a unified mathematical framework for elliptical, parabolic and hyperbolic motion.</p>
+<h3 id="reciprocal-semi-major-axis"><strong>12.2 Reciprocal semi-major axis</strong></h3>
+<p>Define</p>
+<p>\[ \boxed{ \alpha=\frac{2}{r_0}-\frac{v_0^2}{\mu} } \]</p>
+<p>From the vis-viva equation,</p>
+<p>\[ \alpha=\frac1a \]</p>
+<p>for nonparabolic trajectories.</p>
+<p>Consequently,</p>
+<p>\[ \begin{aligned} \alpha&gt;0 &amp;: \text{elliptical motion}\\\ \alpha=0 &amp;: \text{parabolic motion}\\\ \alpha&lt;0 &amp;: \text{hyperbolic motion} \end{aligned} \]</p>
+<p>The reciprocal semi-major axis remains finite at the parabolic boundary.</p>
+<h3 id="universal-anomaly"><strong>12.3 Universal anomaly</strong></h3>
+<p>Introduce the universal anomaly \(\chi\), defined through a regularized time transformation:</p>
+<p>\[ \boxed{\frac{d\chi}{dt}=\frac{\sqrt{\mu}}{r}} \]</p>
+<p>or</p>
+<p>\[ dt=\frac{r}{\sqrt{\mu}}d\chi \]</p>
+<p>The universal anomaly has dimensions of the square root of length.</p>
+<p>For elliptical motion,</p>
+<p>\[ \chi=\sqrt a\\,\Delta E \]</p>
+<p>For hyperbolic motion,</p>
+<p>\[ \chi=\sqrt{-a}\\,\Delta H \]</p>
+<p>Define the dimensionless argument</p>
+<p>\[ \boxed{z=\alpha\chi^2} \]</p>
+<p>The sign of \(z\) determines whether trigonometric, limiting polynomial or hyperbolic expressions are required.</p>
+<h3 id="universal-kepler-equation"><strong>12.4 Universal Kepler equation</strong></h3>
+<p>Given the initial state,</p>
+<p>\[ \mathbf r_0,\qquad \mathbf v_0 \]</p>
+<p>define the initial radial velocity</p>
+<p>\[ v_{r0}= \frac{\mathbf r_0\cdot\mathbf v_0}{r_0} \]</p>
+<p>The universal Kepler equation is</p>
+<p>\[ \boxed{ \begin{aligned} \sqrt{\mu}\Delta t={}&amp; \frac{r_0v_{r0}}{\sqrt{\mu}} \chi^2C(z)\\\ &amp;+(1-\alpha r_0)\chi^3S(z)\\\ &amp;+r_0\chi \end{aligned} } \]</p>
+<p>where \(C(z)\) and \(S(z)\) are Stumpff functions.</p>
+<p>The unknown is the universal anomaly \(\chi\).</p>
+<h3 id="newton-iteration-for-the-universal-anomaly"><strong>12.5 Newton iteration for the universal anomaly</strong></h3>
+<p>Define</p>
+<p>\[ \begin{aligned} F(\chi)={}&amp; \frac{r_0v_{r0}}{\sqrt{\mu}}\chi^2C(z)\\\ &amp;+(1-\alpha r_0)\chi^3S(z)\\\ &amp;+r_0\chi-\sqrt{\mu}\Delta t \end{aligned} \]</p>
+<p>The derivative simplifies to</p>
+<p>\[ \begin{aligned} F'(\chi)={}&amp; \frac{r_0v_{r0}}{\sqrt{\mu}} \chi[1-zS(z)]\\\ &amp;+(1-\alpha r_0)\chi^2C(z)+r_0 \end{aligned} \]</p>
+<p>This derivative represents the propagated radial distance associated with the universal anomaly.</p>
+<p>The Newton update is</p>
+<p>\[ \boxed{ \chi_{k+1} = \chi_k-\frac{F(\chi_k)}{F'(\chi_k)} } \]</p>
+<p>The solver should include safeguards against overflow, nonfinite inputs, poor initial guesses, collision singularities and excessive iteration counts.</p>
+<h3 id="universal-lagrange-coefficients"><strong>12.6 Universal Lagrange coefficients</strong></h3>
+<p>Once \(\chi\) has been determined,</p>
+<p>\[ \boxed{ f=1-\frac{\chi^2}{r_0}C(z) } \]</p>
+<p>\[ \boxed{ g=\Delta t-\frac{\chi^3}{\sqrt{\mu}}S(z) } \]</p>
+<p>The propagated position is</p>
+<p>\[ \mathbf r=f\mathbf r_0+g\mathbf v_0 \]</p>
+<p>After calculating</p>
+<p>\[ r=\\|\mathbf r\\| \]</p>
+<p>the velocity coefficients are</p>
+<p>\[ \boxed{ \dot f= \frac{\sqrt{\mu}}{rr_0} [\alpha\chi^3S(z)-\chi] } \]</p>
+<p>\[ \boxed{ \dot g=1-\frac{\chi^2}{r}C(z) } \]</p>
+<p>Finally,</p>
+<p>\[ \mathbf v=\dot f\mathbf r_0+\dot g\mathbf v_0 \]</p>
+<p>The universal variable method therefore provides a complete Cartesian two-body propagation algorithm.</p>
+</section>
+<section id="c3-13"><h2>13. Stumpff Functions</h2>
+<p>Stumpff functions provide the mathematical bridge between elliptical, parabolic and hyperbolic orbital motion.</p>
+<h3 id="general-definition"><strong>13.1 General definition</strong></h3>
+<p>The general Stumpff function is defined by the convergent power series</p>
+<p>\[ \boxed{ c_k(z)= \sum_{j=0}^{\infty} \frac{(-z)^j}{(k+2j)!} } \]</p>
+<p>The functions most frequently used in universal orbit propagation are</p>
+<p>\[ C(z)=c_2(z) \]</p>
+<p>\[ S(z)=c_3(z) \]</p>
+<h3 id="positive-argument-elliptical-motion"><strong>13.2 Positive argument — elliptical motion</strong></h3>
+<p>For \(z&gt;0\),</p>
+<p>\[ \boxed{ C(z)=\frac{1-\cos\sqrt z}{z} } \]</p>
+<p>\[ \boxed{ S(z)= \frac{\sqrt z-\sin\sqrt z}{(\sqrt z)^3} } \]</p>
+<h3 id="negative-argument-hyperbolic-motion"><strong>13.3 Negative argument — hyperbolic motion</strong></h3>
+<p>For \(z&lt;0\),</p>
+<p>\[ \boxed{ C(z)= \frac{\cosh\sqrt{-z}-1}{-z} } \]</p>
+<p>\[ \boxed{ S(z)= \frac{\sinh\sqrt{-z}-\sqrt{-z}} {(\sqrt{-z})^3} } \]</p>
+<h3 id="zero-argument-parabolic-limit"><strong>13.4 Zero argument — parabolic limit</strong></h3>
+<p>At \(z=0\),</p>
+<p>\[ \boxed{C(0)=\frac12} \]</p>
+<p>\[ \boxed{S(0)=\frac16} \]</p>
+<p>These limits follow directly from the power-series expansions.</p>
+<h3 id="series-expansion-near-zero"><strong>13.5 Series expansion near zero</strong></h3>
+<p>For small \(|z|\),</p>
+<p>\[ C(z)= \frac12-\frac{z}{24} +\frac{z^2}{720} -\frac{z^3}{40320}+\cdots \]</p>
+<p>\[ S(z)= \frac16-\frac{z}{120} +\frac{z^2}{5040} -\frac{z^3}{362880}+\cdots \]</p>
+<p>Direct evaluation of expressions such as</p>
+<p>\[ 1-\cos\sqrt z \]</p>
+<p>can suffer from catastrophic cancellation when \(z\) is very small.</p>
+<p>Therefore, series expansions or other numerically stable evaluations should be used near the origin.</p>
+<h3 id="interactive-stumpff-function-laboratory"><strong>13.6 Interactive Stumpff function laboratory</strong></h3>
+<div id="lab-stumpff" class="lab">
+
+</div>
+<p>The continuity of these functions across \(z=0\) is one of the principal advantages of universal variable propagation.</p>
+</section>
+<section id="c3-14"><h2>14. Analytical Versus Numerical Orbit Propagation</h2>
+<h3 id="analytical-and-semi-analytical-propagation"><strong>14.1 Analytical and semi-analytical propagation</strong></h3>
+<p>An analytical propagation method uses mathematical relationships derived from the governing dynamics to determine the spacecraft state at a specified time.</p>
+<p>Examples include Keplerian propagation, Lagrange coefficient propagation and universal variable propagation.</p>
+<p>Although solving Kepler’s equation requires numerical iteration, the trajectory solution is based on the analytical two-body dynamics rather than step-by-step numerical integration of the equations of motion.</p>
+<p>Semi-analytical methods may incorporate averaged or approximate perturbation effects.</p>
+<h3 id="numerical-orbit-propagation"><strong>14.2 Numerical orbit propagation</strong></h3>
+<p>Numerical propagation directly integrates the spacecraft equations of motion.</p>
+<p>The general translational dynamics are</p>
+<p>\[ \dot{\mathbf r}=\mathbf v \]</p>
+<p>\[ \dot{\mathbf v} = -\frac{\mu}{r^3}\mathbf r +\mathbf a_{\mathrm{pert}} +\mathbf a_{\mathrm{thrust}} \]</p>
+<p>The perturbation acceleration may include</p>
+<p>\[ \begin{aligned} \mathbf a_{\mathrm{pert}}={}&amp; \mathbf a_{J_2} +\mathbf a_{\mathrm{higher\ gravity}}\\\ &amp;+\mathbf a_{\mathrm{drag}} +\mathbf a_{\mathrm{SRP}}\\\ &amp;+\mathbf a_{\mathrm{third-body}} +\mathbf a_{\mathrm{relativity}} \end{aligned} \]</p>
+<p>The spacecraft state vector is</p>
+<p>\[ \mathbf X= \begin{bmatrix} \mathbf r\\\ \mathbf v \end{bmatrix} \]</p>
+<p>and the governing system becomes</p>
+<p>\[ \boxed{\dot{\mathbf X}=\mathbf F(t,\mathbf X)} \]</p>
+<p>The numerical integrator advances the state through a sequence of time steps.</p>
+<p><strong>Analytical propagation</strong></p>
+<p>Uses orbital relationships and algebraic or transcendental solutions.</p>
+<p><strong>Numerical propagation</strong></p>
+<p>Integrates the acceleration model over successive time intervals.</p>
+<h3 id="engineering-comparison"><strong>14.3 Engineering comparison</strong></h3>
+<table>
+<colgroup>
+<col style="width: 26%" />
+<col style="width: 44%" />
+<col style="width: 29%" />
+</colgroup>
+<thead>
+<tr class="header">
+<th>Characteristic</th>
+<th>Analytical two-body</th>
+<th>Numerical</th>
+</tr>
+</thead>
+<tbody>
+<tr class="odd">
+<td>Computational cost</td>
+<td>Generally low</td>
+<td>Depends on force model and solver</td>
+</tr>
+<tr class="even">
+<td>Two-body accuracy</td>
+<td>Near numerical precision with robust implementation</td>
+<td>Integration-error dependent</td>
+</tr>
+<tr class="odd">
+<td>Perturbations</td>
+<td>Not included in pure Kepler model</td>
+<td>Can be incorporated directly</td>
+</tr>
+<tr class="even">
+<td>Finite-duration thrust</td>
+<td>Not directly represented</td>
+<td>Supported</td>
+</tr>
+<tr class="odd">
+<td>Attitude coupling</td>
+<td>Limited</td>
+<td>Supported</td>
+</tr>
+<tr class="even">
+<td>Arbitrary force models</td>
+<td>Limited</td>
+<td>Supported</td>
+</tr>
+<tr class="odd">
+<td>Long-term behavior</td>
+<td>Excellent for ideal two-body motion</td>
+<td>Depends on integrator and dynamics</td>
+</tr>
+<tr class="even">
+<td>Covariance propagation</td>
+<td>Analytical sensitivities or differentiation</td>
+<td>Variational equations</td>
+</tr>
+<tr class="odd">
+<td>Real-time onboard use</td>
+<td>Highly suitable for simplified models</td>
+<td>Suitable with computational design</td>
+</tr>
+<tr class="even">
+<td>High-fidelity mission analysis</td>
+<td>Limited alone</td>
+<td>Generally preferred</td>
+</tr>
+</tbody>
+</table>
+<p>The choice of propagation method depends on mission accuracy, computational resources, prediction duration, environmental perturbations and operational requirements.</p>
+</section>
+<section id="c3-15"><h2>15. Numerical Integration Methods</h2>
+<h3 id="forward-euler-method"><strong>15.1 Forward Euler method</strong></h3>
+<p>The simplest explicit numerical integrator is</p>
+<p>\[ \boxed{ \mathbf X_{k+1} = \mathbf X_k+\Delta t\\,\mathbf F(t_k,\mathbf X_k) } \]</p>
+<p>For orbital motion,</p>
+<p>\[ \mathbf r_{k+1}=\mathbf r_k+\Delta t\\,\mathbf v_k \]</p>
+<p>\[ \mathbf v_{k+1}= \mathbf v_k-\Delta t\frac{\mu\mathbf r_k}{r_k^3} \]</p>
+<p>Forward Euler has first-order global accuracy and generally performs poorly for long-term orbital dynamics.</p>
+<p>It can introduce artificial energy growth and significant trajectory drift.</p>
+<h3 id="second-order-rungekutta-method"><strong>15.2 Second-order Runge–Kutta method</strong></h3>
+<p>The explicit midpoint method evaluates the derivative at an estimated midpoint.</p>
+<p>\[ \mathbf k_1=\mathbf F(t_k,\mathbf X_k) \]</p>
+<p>\[ \mathbf k_2= \mathbf F\left( t_k+\frac{\Delta t}{2}, \mathbf X_k+\frac{\Delta t}{2}\mathbf k_1 \right) \]</p>
+<p>\[ \boxed{\mathbf X_{k+1}=\mathbf X_k+\Delta t\mathbf k_2} \]</p>
+<p>The method provides second-order global accuracy.</p>
+<h3 id="fourth-order-rungekutta-method"><strong>15.3 Fourth-order Runge–Kutta method</strong></h3>
+<p>The classical RK4 method evaluates the derivative at four stages:</p>
+<p>\[ \mathbf k_1=\mathbf F(t_k,\mathbf X_k) \]</p>
+<p>\[ \mathbf k_2= \mathbf F\left( t_k+\frac{\Delta t}{2}, \mathbf X_k+\frac{\Delta t}{2}\mathbf k_1 \right) \]</p>
+<p>\[ \mathbf k_3= \mathbf F\left( t_k+\frac{\Delta t}{2}, \mathbf X_k+\frac{\Delta t}{2}\mathbf k_2 \right) \]</p>
+<p>\[ \mathbf k_4= \mathbf F(t_k+\Delta t,\mathbf X_k+\Delta t\mathbf k_3) \]</p>
+<p>The state update is</p>
+<p>\[ \boxed{ \mathbf X_{k+1} = \mathbf X_k+ \frac{\Delta t}{6} (\mathbf k_1+2\mathbf k_2+2\mathbf k_3+\mathbf k_4) } \]</p>
+<p>RK4 is widely used in educational astrodynamics, fixed-step simulations and deterministic real-time applications.</p>
+<p>Its global truncation error is of order</p>
+<p>\[ O(\Delta t^4) \]</p>
+<p>under appropriate smoothness and stability conditions.</p>
+<h3 id="adaptive-rungekutta-methods"><strong>15.4 Adaptive Runge–Kutta methods</strong></h3>
+<p>Adaptive methods estimate the local integration error using embedded formulas of different orders.</p>
+<p>Examples include Dormand–Prince RK45, Fehlberg RKF45 and higher-order DOP853 methods.</p>
+<p>The estimated error can be normalized using</p>
+<p>\[ \mathrm{scale}_i= \mathrm{AbsTol}_i+ \mathrm{RelTol} \max(|X_{k,i}|,|X_{k+1,i}|) \]</p>
+<p>An error norm is then constructed from the normalized component errors.</p>
+<p>If the error exceeds the permitted threshold, the step is rejected and repeated using a smaller step size.</p>
+<p>If the error is sufficiently small, a larger subsequent step may be permitted.</p>
+<p>Evaluate trial integration step</p>
+<p>Estimate local truncation error</p>
+<p>Is normalized error ≤ 1?</p>
+<p>Yes</p>
+<p>Accept state and adjust next step</p>
+<p>No</p>
+<p>Reject, reduce step and retry</p>
+<p>Adaptive integration is especially useful for highly eccentric trajectories, where the dynamical timescale changes significantly between periapsis and apoapsis.</p>
+<p>A small solver tolerance does not, by itself, guarantee an equivalent global trajectory accuracy.</p>
+<h3 id="symplectic-integration"><strong>15.5 Symplectic integration</strong></h3>
+<p>Orbital dynamics under conservative gravitational forces possess a Hamiltonian structure.</p>
+<p>Symplectic integrators are designed to preserve the underlying symplectic geometry of Hamiltonian systems.</p>
+<p>A common second-order method is velocity Verlet:</p>
+<p>\[ \mathbf r_{k+1} = \mathbf r_k+\Delta t\mathbf v_k+ \frac{\Delta t^2}{2}\mathbf a_k \]</p>
+<p>Evaluate the new acceleration,</p>
+<p>\[ \mathbf a_{k+1}=\mathbf a(\mathbf r_{k+1}) \]</p>
+<p>Then</p>
+<p>\[ \boxed{ \mathbf v_{k+1} = \mathbf v_k+ \frac{\Delta t}{2} (\mathbf a_k+\mathbf a_{k+1}) } \]</p>
+<p>Symplectic methods can provide superior qualitative long-term behavior for suitable conservative systems.</p>
+<p>They do not necessarily conserve the exact physical energy at every step, but often exhibit bounded, oscillatory energy error rather than systematic secular drift.</p>
+<h3 id="multistep-integration-methods"><strong>15.6 Multistep integration methods</strong></h3>
+<p>Multistep methods use derivative information from previous integration points.</p>
+<p>Examples include Adams–Bashforth, Adams–Moulton, predictor–corrector methods and Gauss–Jackson integration.</p>
+<p>These methods can be computationally efficient for long-duration ephemeris generation, especially when force-model evaluations are expensive.</p>
+<p>However, initialization, variable step handling, discontinuities and maneuver events require careful treatment.</p>
+<h3 id="integration-method-comparison"><strong>15.7 Integration method comparison</strong></h3>
+<table>
+<colgroup>
+<col style="width: 21%" />
+<col style="width: 40%" />
+<col style="width: 38%" />
+</colgroup>
+<thead>
+<tr class="header">
+<th>Method</th>
+<th>Global order</th>
+<th>Typical application</th>
+</tr>
+</thead>
+<tbody>
+<tr class="odd">
+<td>Forward Euler</td>
+<td>1</td>
+<td>Educational demonstrations</td>
+</tr>
+<tr class="even">
+<td>Explicit midpoint</td>
+<td>2</td>
+<td>Basic fixed-step simulation</td>
+</tr>
+<tr class="odd">
+<td>Classical RK4</td>
+<td>4</td>
+<td>General engineering simulation</td>
+</tr>
+<tr class="even">
+<td>Dormand–Prince RK45</td>
+<td>5 for accepted higher-order solution</td>
+<td>Adaptive orbit propagation</td>
+</tr>
+<tr class="odd">
+<td>DOP853</td>
+<td>8</td>
+<td>High-accuracy nonstiff propagation</td>
+</tr>
+<tr class="even">
+<td>Velocity Verlet</td>
+<td>2</td>
+<td>Long-term conservative dynamics</td>
+</tr>
+<tr class="odd">
+<td>Adams methods</td>
+<td>Variable</td>
+<td>Long-duration smooth trajectories</td>
+</tr>
+<tr class="even">
+<td>Implicit Radau</td>
+<td>Method dependent</td>
+<td>Stiff or coupled dynamical systems</td>
+</tr>
+</tbody>
+</table>
+</section>
+<section id="c3-16"><h2>16. Interactive Numerical Integration and Error Laboratory</h2>
+<p>This laboratory compares Forward Euler, RK4 and velocity Verlet against the exact circular two-body solution.</p>
+<p>The initial orbit is circular with an altitude of 450 km.</p>
+<p>All numerical methods use the same gravitational parameter, initial state, propagation duration and nominal integration step.</p>
+<div id="lab-integrator" class="lab">
+
+</div>
+<h4 id="engineering-experiments"><strong>Engineering experiments</strong></h4>
+<table>
+<colgroup>
+<col style="width: 32%" />
+<col style="width: 67%" />
+</colgroup>
+<thead>
+<tr class="header">
+<th>Experiment</th>
+<th>Expected observation</th>
+</tr>
+</thead>
+<tbody>
+<tr class="odd">
+<td>Increase Euler step size</td>
+<td>Increased artificial orbital drift</td>
+</tr>
+<tr class="even">
+<td>Reduce RK4 step size</td>
+<td>Strong reduction in truncation error</td>
+</tr>
+<tr class="odd">
+<td>Increase propagation duration</td>
+<td>Accumulation of orbital phase error</td>
+</tr>
+<tr class="even">
+<td>Compare RK4 and Verlet</td>
+<td>Different energy and trajectory error behavior</td>
+</tr>
+<tr class="odd">
+<td>Compare angular momentum errors</td>
+<td>Verlet preserves angular momentum particularly well for central forces</td>
+</tr>
+<tr class="even">
+<td>Compare energy and position errors</td>
+<td>Small energy error does not guarantee small position error</td>
+</tr>
+</tbody>
+</table>
+<p>The laboratory illustrates why numerical integration methods must be selected and validated based on the actual mission requirements rather than computational convenience alone.</p>
+</section>
+<section id="c3-17"><h2>17. State Transition Matrix (STM)</h2>
+<h3 id="why-nominal-propagation-is-insufficient"><strong>17.1 Why nominal propagation is insufficient</strong></h3>
+<p>A spacecraft’s initial position and velocity are never known perfectly.</p>
+<p>Navigation measurements contain noise, sensor biases, timing errors and modeling uncertainties.</p>
+<p>Consequently, orbit propagation must determine not only the nominal trajectory but also how initial-state errors evolve.</p>
+<p>Suppose</p>
+<p>\[ \mathbf X_0= \begin{bmatrix} \mathbf r_0\\\ \mathbf v_0 \end{bmatrix} \]</p>
+<p>and the actual initial state is</p>
+<p>\[ \mathbf X_0+\delta\mathbf X_0 \]</p>
+<p>The propagated state error is approximately</p>
+<p>\[ \boxed{ \delta\mathbf X(t) = \Phi(t,t_0)\delta\mathbf X_0 } \]</p>
+<p>where \(\Phi\) is the state transition matrix.</p>
+<h3 id="mathematical-definition"><strong>17.2 Mathematical definition</strong></h3>
+<p>The STM is defined as</p>
+<p>\[ \boxed{ \Phi(t,t_0)= \frac{\partial\mathbf X(t)} {\partial\mathbf X(t_0)} } \]</p>
+<p>For a six-dimensional Cartesian orbital state,</p>
+<p>\[ \Phi\in\mathbb R^{6\times6} \]</p>
+<p>The STM can be partitioned as</p>
+<p>\[ \Phi= \begin{bmatrix} \Phi_{rr}&amp;\Phi_{rv}\\\ \Phi_{vr}&amp;\Phi_{vv} \end{bmatrix} \]</p>
+<p>Each block is a \(3\times3\) matrix.</p>
+<h4 id="physical-structure-of-the-orbital-stm"><strong>Physical structure of the orbital STM</strong></h4>
+<p>\[ \Phi_{rr} \]</p>
+<p><strong>Position → Position</strong></p>
+<p>DimensionlessFuture position sensitivity to initial position.</p>
+<p>\[ \Phi_{rv} \]</p>
+<p><strong>Velocity → Position</strong></p>
+<p>SecondsFuture position sensitivity to initial velocity.</p>
+<p>\[ \Phi_{vr} \]</p>
+<p><strong>Position → Velocity</strong></p>
+<p>Inverse secondsFuture velocity sensitivity to initial position.</p>
+<p>\[ \Phi_{vv} \]</p>
+<p><strong>Velocity → Velocity</strong></p>
+<p>DimensionlessFuture velocity sensitivity to initial velocity.</p>
+<h3 id="linearization-of-nonlinear-orbital-dynamics"><strong>17.3 Linearization of nonlinear orbital dynamics</strong></h3>
+<p>The nonlinear dynamics are</p>
+<p>\[ \dot{\mathbf X}=\mathbf F(t,\mathbf X) \]</p>
+<p>Let the reference trajectory be \(\bar{\mathbf X}\).</p>
+<p>For a small perturbation,</p>
+<p>\[ \mathbf X=\bar{\mathbf X}+\delta\mathbf X \]</p>
+<p>Using a first-order Taylor expansion,</p>
+<p>\[ \mathbf F(t,\bar{\mathbf X}+\delta\mathbf X) \approx \mathbf F(t,\bar{\mathbf X}) + A(t)\delta\mathbf X \]</p>
+<p>where</p>
+<p>\[ \boxed{ A(t)= \left. \frac{\partial\mathbf F} {\partial\mathbf X} \right|_{\bar{\mathbf X}(t)} } \]</p>
+<p>Therefore,</p>
+<p>\[ \boxed{\delta\dot{\mathbf X}=A(t)\delta\mathbf X} \]</p>
+<h3 id="two-body-gravity-jacobian"><strong>17.4 Two-body gravity Jacobian</strong></h3>
+<p>The gravitational acceleration is</p>
+<p>\[ \mathbf a_g=-\frac{\mu}{r^3}\mathbf r \]</p>
+<p>Differentiating with respect to position gives</p>
+<p>\[ \boxed{ G_r= \frac{\partial\mathbf a_g}{\partial\mathbf r} = \mu\left( \frac{3\mathbf r\mathbf r^T}{r^5} -\frac{I_3}{r^3} \right) } \]</p>
+<p>Thus,</p>
+<p>\[ \boxed{ A(t)= \begin{bmatrix} 0_{3\times3}&amp;I_3\\\ G_r&amp;0_{3\times3} \end{bmatrix} } \]</p>
+<p>For perturbed orbital dynamics, the additional force-model derivatives must also be incorporated.</p>
+<p>For example, atmospheric drag may introduce velocity-dependent derivatives.</p>
+<h3 id="stm-differential-equation"><strong>17.5 STM differential equation</strong></h3>
+<p>From</p>
+<p>\[ \delta\mathbf X(t)=\Phi(t,t_0)\delta\mathbf X_0 \]</p>
+<p>differentiating gives</p>
+<p>\[ \delta\dot{\mathbf X} = \dot\Phi(t,t_0)\delta\mathbf X_0 \]</p>
+<p>Using the linearized dynamics,</p>
+<p>\[ \delta\dot{\mathbf X} = A(t)\Phi(t,t_0)\delta\mathbf X_0 \]</p>
+<p>Therefore,</p>
+<p>\[ \boxed{\dot\Phi=A(t)\Phi} \]</p>
+<p>with the initial condition</p>
+<p>\[ \boxed{\Phi(t_0,t_0)=I_6} \]</p>
+<p>The STM must be integrated along the nominal trajectory because the dynamics Jacobian generally changes with time.</p>
+<p>In general,</p>
+<p>\[ \Phi(t,t_0)\neq e^{A(t_0)(t-t_0)} \]</p>
+<p>unless the appropriate constant-matrix assumptions are satisfied.</p>
+<h3 id="augmented-state-integration"><strong>17.6 Augmented state integration</strong></h3>
+<p>The Cartesian state contains six variables.</p>
+<p>The STM contains 36 variables.</p>
+<p>The combined integration problem therefore contains</p>
+<p>\[ 6+36=42 \]</p>
+<p>differential states.</p>
+<p>\[ \boxed{ \frac{d}{dt} \begin{bmatrix} \mathbf X\\\ \operatorname{vec}(\Phi) \end{bmatrix} = \begin{bmatrix} \mathbf F(t,\mathbf X)\\\ \operatorname{vec}(A\Phi) \end{bmatrix} } \]</p>
+<p>Simultaneous integration ensures the variational dynamics follow the nominal propagated trajectory.</p>
+<h3 id="fundamental-stm-properties"><strong>17.7 Fundamental STM properties</strong></h3>
+<p>The STM satisfies</p>
+<p>\[ \Phi(t_0,t_0)=I \]</p>
+<p>The composition property is</p>
+<p>\[ \boxed{ \Phi(t_2,t_0) = \Phi(t_2,t_1)\Phi(t_1,t_0) } \]</p>
+<p>The inverse property is</p>
+<p>\[ \boxed{ \Phi(t_0,t_1)=\Phi(t_1,t_0)^{-1} } \]</p>
+<p>For ideal Cartesian two-body Hamiltonian dynamics, the exact STM also satisfies the symplectic condition</p>
+<p>\[ \Phi^TJ\Phi=J \]</p>
+<p>where</p>
+<p>\[ J= \begin{bmatrix} 0&amp;I\\\ -I&amp;0 \end{bmatrix} \]</p>
+<p>This provides an additional advanced numerical verification criterion.</p>
+</section>
+<section id="c3-18"><h2>18. Covariance Propagation and Orbital Uncertainty</h2>
+<p>This section connects orbit propagation directly to orbit determination, navigation and SSA.</p>
+<h3 id="initial-state-covariance"><strong>18.1 Initial-state covariance</strong></h3>
+<p>The initial state covariance is</p>
+<p>\[ P_0= \mathbb E \left[ \delta\mathbf X_0\delta\mathbf X_0^T \right] \]</p>
+<p>For a Cartesian orbital state,</p>
+<p>\[ P_0= \begin{bmatrix} P_{rr}&amp;P_{rv}\\\ P_{vr}&amp;P_{vv} \end{bmatrix} \]</p>
+<p>The position covariance describes uncertainty in position, the velocity covariance describes uncertainty in velocity, and the off-diagonal blocks represent their statistical correlation.</p>
+<h3 id="deterministic-covariance-propagation"><strong>18.2 Deterministic covariance propagation</strong></h3>
+<p>Using</p>
+<p>\[ \delta\mathbf X(t)=\Phi\delta\mathbf X_0 \]</p>
+<p>the propagated covariance becomes</p>
+<p>\[ \boxed{P(t)=\Phi P_0\Phi^T} \]</p>
+<p>This equation describes first-order covariance evolution in the absence of process noise.</p>
+<h3 id="covariance-propagation-with-process-noise"><strong>18.3 Covariance propagation with process noise</strong></h3>
+<p>Real spacecraft dynamics contain uncertain accelerations, imperfect environmental models and maneuver execution errors.</p>
+<p>The continuous stochastic error model is</p>
+<p>\[ \delta\dot{\mathbf X} = A\delta\mathbf X+G\mathbf w \]</p>
+<p>The covariance differential equation becomes</p>
+<p>\[ \boxed{ \dot P=AP+PA^T+GQ_cG^T } \]</p>
+<p>where \(Q_c\) is the continuous-time process-noise spectral density.</p>
+<p>The corresponding discrete propagation is</p>
+<p>\[ \boxed{ P_{k+1}^-= \Phi_kP_k^+\Phi_k^T+Q_{d,k} } \]</p>
+<p>where</p>
+<p>\[ Q_{d,k} = \int_{t_k}^{t_{k+1}} \Phi(t_{k+1},\tau) GQ_cG^T \Phi^T(t_{k+1},\tau)d\tau \]</p>
+<p>This distinction between continuous and discrete process noise is essential in Kalman filter implementation.</p>
+<h3 id="interactive-covariance-growth-laboratory"><strong>18.4 Interactive covariance growth laboratory</strong></h3>
+<p>The following laboratory illustrates short-duration, one-dimensional position and velocity uncertainty propagation using a constant-velocity error model.</p>
+<p>It is a simplified demonstration of covariance mechanics, not a complete orbital covariance propagator.</p>
+<div id="lab-covariance" class="lab">
+
+</div>
+<h3 id="covariance-verification"><strong>18.5 Covariance verification</strong></h3>
+<p>A physically meaningful covariance should remain symmetric and positive semidefinite.</p>
+<p>Numerical verification should monitor</p>
+<p>\[ \\|P-P^T\\| \]</p>
+<p>and the eigenvalues of \(P\).</p>
+<p>For a valid covariance,</p>
+<p>\[ \lambda_i(P)\geq0 \]</p>
+<p>within appropriate numerical tolerances.</p>
+<p>A covariance that becomes significantly asymmetric or indefinite may indicate implementation errors, poor numerical conditioning or incorrect process-noise handling.</p>
+<p>Covariance realism must additionally be assessed using statistical consistency tests and comparison against actual or simulated estimation errors.</p>
+<p>These topics will be developed further in C.8 — Orbit Determination &amp; Tracking Fundamentals.</p>
+</section>
+<section id="c3-19"><h2>19. Integrated Interactive Orbit Propagation Laboratory</h2>
+<p>This laboratory combines elliptical orbital geometry, Kepler’s equation, time propagation, anomaly conversion and Cartesian state recovery.</p>
+<p>It allows the user to investigate the evolution of spacecraft position and velocity throughout an orbital period.</p>
+<div id="lab-orbit" class="lab">
+
+</div>
+<h4 id="suggested-investigations"><strong>Suggested investigations</strong></h4>
+<table>
+<colgroup>
+<col style="width: 33%" />
+<col style="width: 66%" />
+</colgroup>
+<thead>
+<tr class="header">
+<th>Investigation</th>
+<th>Physical interpretation</th>
+</tr>
+</thead>
+<tbody>
+<tr class="odd">
+<td>Set eccentricity to zero</td>
+<td>All three anomalies coincide modulo revolutions</td>
+</tr>
+<tr class="even">
+<td>Increase eccentricity</td>
+<td>Physical orbital phase becomes increasingly nonlinear</td>
+</tr>
+<tr class="odd">
+<td>Propagate through periapsis</td>
+<td>Maximum orbital speed</td>
+</tr>
+<tr class="even">
+<td>Propagate through apoapsis</td>
+<td>Minimum orbital speed</td>
+</tr>
+<tr class="odd">
+<td>Increase semi-major axis</td>
+<td>Orbital period increases</td>
+</tr>
+<tr class="even">
+<td>Propagate one full period</td>
+<td>Initial Cartesian state is recovered</td>
+</tr>
+<tr class="odd">
+<td>Propagate two full periods</td>
+<td>Ideal Keplerian motion repeats</td>
+</tr>
+<tr class="even">
+<td>Change initial anomaly</td>
+<td>Changes orbital phase but not orbital geometry</td>
+</tr>
+<tr class="odd">
+<td>Inspect invariant residuals</td>
+<td>Checks internal mathematical consistency</td>
+</tr>
+</tbody>
+</table>
+</section>
+<section id="c3-20"><h2>20. Worked Numerical Example — 450 km Circular LEO</h2>
+<p>Consider a spacecraft in a circular Earth orbit at an altitude of 450 km.</p>
+<p>Assume</p>
+<p>\[ \mu_E=398600.4418\ \mathrm{km^3/s^2} \]</p>
+<p>\[ R_E=6378.137\ \mathrm{km} \]</p>
+<p>Therefore,</p>
+<p>\[ r_0=a=6828.137\ \mathrm{km} \]</p>
+<p>The initial state is</p>
+<p>\[ \mathbf r_0= \begin{bmatrix} 6828.137\\\0\\\0 \end{bmatrix} \mathrm{km} \]</p>
+<p>The circular velocity is</p>
+<p>\[ v_c=\sqrt{\frac{\mu_E}{a}} \]</p>
+<p>giving approximately</p>
+<p>\[ v_c=7.6404\ \mathrm{km/s} \]</p>
+<p>The initial velocity is</p>
+<p>\[ \mathbf v_0= \begin{bmatrix} 0\\\v_c\\\0 \end{bmatrix} \]</p>
+<p>The mean motion is</p>
+<p>\[ n=\sqrt{\frac{\mu_E}{a^3}} \approx0.001119\ \mathrm{rad/s} \]</p>
+<p>The orbital period is approximately</p>
+<p>\[ T\approx93.59\ \mathrm{min} \]</p>
+<h3 id="propagation-for-600-seconds"><strong>20.1 Propagation for 600 seconds</strong></h3>
+<p>Since the orbit is circular,</p>
+<p>\[ e=0 \]</p>
+<p>and</p>
+<p>\[ M=E=\nu=n\Delta t \]</p>
+<p>For</p>
+<p>\[ \Delta t=600\ \mathrm{s} \]</p>
+<p>the propagated position is</p>
+<p>\[ \mathbf r(t)= \begin{bmatrix} a\cos(nt)\\\ a\sin(nt)\\\ 0 \end{bmatrix} \]</p>
+<p>The velocity is</p>
+<p>\[ \mathbf v(t)= \begin{bmatrix} -v_c\sin(nt)\\\ v_c\cos(nt)\\\ 0 \end{bmatrix} \]</p>
+<div id="lab-circular" class="lab">
+
+</div>
+<p>This analytical solution provides an excellent reference for validating a numerical spacecraft dynamics model.</p>
+<p>It is particularly useful during the initial verification of an integrated six-degree-of-freedom simulation, before adding thrust, environmental disturbances or attitude-dependent forces.</p>
+</section>
+<section id="c3-21"><h2>21. Orbit Propagation Accuracy and Conservation Checks</h2>
+<p>A propagator producing a visually plausible orbital trajectory is not necessarily correct.</p>
+<p>Engineering verification must include quantitative accuracy assessments, mathematical consistency checks and comparison against independent reference solutions.</p>
+<h3 id="position-and-velocity-error"><strong>21.1 Position and velocity error</strong></h3>
+<p>Given an independent reference trajectory,</p>
+<p>\[ \boxed{ e_r(t)= \\|\mathbf r_{\mathrm{prop}}(t) -\mathbf r_{\mathrm{ref}}(t)\\| } \]</p>
+<p>\[ \boxed{ e_v(t)= \\|\mathbf v_{\mathrm{prop}}(t) -\mathbf v_{\mathrm{ref}}(t)\\| } \]</p>
+<p>The errors should be evaluated throughout the propagation interval rather than only at the final epoch.</p>
+<p>Useful metrics include maximum error, RMS error, final error and component-wise errors.</p>
+<p>For position,</p>
+<p>\[ e_{r,\mathrm{RMS}} = \sqrt{ \frac1N \sum_{k=1}^{N} \\|\delta\mathbf r_k\\|^2 } \]</p>
+<h3 id="specific-orbital-energy-conservation"><strong>21.2 Specific orbital energy conservation</strong></h3>
+<p>For ideal two-body motion,</p>
+<p>\[ \varepsilon= \frac{v^2}{2}-\frac{\mu}{r} \]</p>
+<p>The absolute energy drift is</p>
+<p>\[ \Delta\varepsilon(t) = \varepsilon(t)-\varepsilon_0 \]</p>
+<p>For a nonzero initial energy, the relative error is</p>
+<p>\[ \boxed{ \eta_\varepsilon= \frac{|\varepsilon(t)-\varepsilon_0|} {|\varepsilon_0|} } \]</p>
+<p>Near parabolic motion, where \(\varepsilon_0\approx0\), an appropriate characteristic energy scale such as \(\mu/r_0\) should be used instead.</p>
+<h3 id="angular-momentum-conservation"><strong>21.3 Angular momentum conservation</strong></h3>
+<p>The specific angular momentum is</p>
+<p>\[ \mathbf h(t)=\mathbf r(t)\times\mathbf v(t) \]</p>
+<p>The vector conservation error is</p>
+<p>\[ \boxed{ \eta_h= \frac{\\|\mathbf h(t)-\mathbf h_0\\|} {\\|\mathbf h_0\\|} } \]</p>
+<p>for nonzero initial angular momentum.</p>
+<p>Both magnitude and direction should be monitored.</p>
+<p>A propagator may preserve the angular momentum magnitude while incorrectly rotating the orbital plane.</p>
+<h3 id="eccentricity-vector-conservation"><strong>21.4 Eccentricity vector conservation</strong></h3>
+<p>The eccentricity vector is</p>
+<p>\[ \mathbf e= \frac{\mathbf v\times\mathbf h}{\mu} -\frac{\mathbf r}{r} \]</p>
+<p>For ideal two-body motion,</p>
+<p>\[ \dot{\mathbf e}=0 \]</p>
+<p>The numerical conservation metric is</p>
+<p>\[ \boxed{ \eta_e= \\|\mathbf e(t)-\mathbf e_0\\| } \]</p>
+<p>Using an absolute error is particularly important for nearly circular orbits, where the initial eccentricity may be close to zero.</p>
+<h3 id="orbital-plane-conservation"><strong>21.5 Orbital-plane conservation</strong></h3>
+<p>The orbital plane normal is</p>
+<p>\[ \hat{\mathbf h}=\frac{\mathbf h}{\\|\mathbf h\\|} \]</p>
+<p>The plane-orientation error can be evaluated robustly using</p>
+<p>\[ \theta_h= \operatorname{atan2} \left( \\|\hat{\mathbf h}_0\times\hat{\mathbf h}\\|, \hat{\mathbf h}_0\cdot\hat{\mathbf h} \right) \]</p>
+<p>For ideal central-force motion, this angle should remain close to zero.</p>
+<h3 id="orbital-period-closure"><strong>21.6 Orbital period closure</strong></h3>
+<p>For a bound ideal orbit,</p>
+<p>\[ \mathbf r(t_0+T)=\mathbf r_0 \]</p>
+<p>\[ \mathbf v(t_0+T)=\mathbf v_0 \]</p>
+<p>The closure errors are</p>
+<p>\[ e_{r,T}=\\|\mathbf r(t_0+T)-\mathbf r_0\\| \]</p>
+<p>\[ e_{v,T}=\\|\mathbf v(t_0+T)-\mathbf v_0\\| \]</p>
+<p>Period closure is an important test of accumulated orbital phase error.</p>
+<h3 id="forwardbackward-propagation"><strong>21.7 Forward–backward propagation</strong></h3>
+<p>A robust verification test propagates the initial state forward by \(\Delta t\), then backward by the same interval.</p>
+<p>\[ \mathbf X_0 \xrightarrow{+\Delta t} \mathbf X_1 \xrightarrow{-\Delta t} \mathbf X_0^\* \]</p>
+<p>The recovery error is</p>
+<p>\[ \boxed{ \mathbf e_{\mathrm{FB}} = \mathbf X_0^\*-\mathbf X_0 } \]</p>
+<p>Position and velocity recovery errors should be assessed separately or through a properly scaled state norm.</p>
+<h3 id="step-size-convergence"><strong>21.8 Step-size convergence</strong></h3>
+<p>For a numerical method of global order \(p\),</p>
+<p>\[ e(\Delta t)\approx K\Delta t^p \]</p>
+<p>Therefore,</p>
+<p>\[ \frac{e(\Delta t)} {e(\Delta t/2)} \approx2^p \]</p>
+<p>For RK4, the expected asymptotic error reduction is approximately</p>
+<p>\[ 2^4=16 \]</p>
+<p>when the step size is halved, provided truncation error dominates and the method is operating in its asymptotic convergence regime.</p>
+<p>First orderSecond orderFourth order</p>
+<p>00.30.60.91.2hh/2h/4h/8</p>
+<p>Theoretical normalized truncation-error scaling. These are expected convergence trends, not measured propagator results.</p>
+<p>The observed convergence order can be estimated using</p>
+<p>\[ p_{\mathrm{obs}} = \frac{ \ln(e_h/e_{h/2}) }{\ln2} \]</p>
+<h3 id="conservation-does-not-guarantee-trajectory-accuracy"><strong>21.9 Conservation does not guarantee trajectory accuracy</strong></h3>
+<p>A particularly important distinction is that conservation of orbital energy and angular momentum does not guarantee correct spacecraft position at a specified time.</p>
+<p>A numerical solution may preserve the orbit’s shape while accumulating significant orbital phase error.</p>
+<p>For a small semi-major-axis error,</p>
+<p>\[ n=\sqrt{\frac{\mu}{a^3}} \]</p>
+<p>and therefore</p>
+<p>\[ \frac{\delta n}{n} \approx-\frac32\frac{\delta a}{a} \]</p>
+<p>The accumulated mean anomaly error is approximately</p>
+<p>\[ \delta M(t)\approx\delta M_0+\delta n\Delta t \]</p>
+<p>For a near-circular orbit,</p>
+<p>\[ \delta s\approx a\\,\delta M \]</p>
+<p>This demonstrates how small orbital-period errors can produce substantial along-track prediction errors over long propagation durations.</p>
+</section>
+<section id="c3-22"><h2>22. STM and Covariance Verification</h2>
+<p>The nominal orbit propagator and the uncertainty propagator must be validated independently.</p>
+<h3 id="finite-difference-stm-verification"><strong>22.1 Finite-difference STM verification</strong></h3>
+<p>The \(j\)-th column of the STM can be approximated using central finite differences:</p>
+<p>\[ \boxed{ \Phi_{:,j}^{FD} \approx \frac{ \mathbf X(t;\mathbf X_0+\epsilon_j\mathbf e_j) - \mathbf X(t;\mathbf X_0-\epsilon_j\mathbf e_j) }{2\epsilon_j} } \]</p>
+<p>where \(\mathbf e_j\) is the \(j\)-th Cartesian unit vector.</p>
+<p>The perturbation magnitude should be selected carefully.</p>
+<p>If the perturbation is too large, nonlinear effects contaminate the derivative approximation.</p>
+<p>If it is too small, floating-point cancellation and integration error dominate.</p>
+<h3 id="linearization-validity"><strong>22.2 Linearization validity</strong></h3>
+<p>Given a small initial perturbation,</p>
+<p>\[ \delta\mathbf X_0 \]</p>
+<p>the STM-predicted error is</p>
+<p>\[ \delta\mathbf X_{\mathrm{STM}} = \Phi\delta\mathbf X_0 \]</p>
+<p>The independently propagated nonlinear error is</p>
+<p>\[ \delta\mathbf X_{\mathrm{NL}} = \mathbf X(t;\mathbf X_0+\delta\mathbf X_0) - \mathbf X(t;\mathbf X_0) \]</p>
+<p>The linearization residual is</p>
+<p>\[ \boxed{ \mathbf e_{\mathrm{lin}} = \delta\mathbf X_{\mathrm{NL}} - \delta\mathbf X_{\mathrm{STM}} } \]</p>
+<p>This test determines whether the STM provides an adequate local approximation for the expected uncertainty magnitude.</p>
+<h3 id="monte-carlo-covariance-validation"><strong>22.3 Monte Carlo covariance validation</strong></h3>
+<p>A Monte Carlo analysis generates an ensemble of initial states consistent with the initial covariance.</p>
+<p>\[ \mathbf X_0^{(j)} = \bar{\mathbf X}_0+L\mathbf z_j \]</p>
+<p>where</p>
+<p>\[ LL^T=P_0 \]</p>
+<p>and</p>
+<p>\[ \mathbf z_j\sim\mathcal N(0,I) \]</p>
+<p>Each sample is independently propagated.</p>
+<p>The sample covariance at the final epoch is</p>
+<p>\[ P_{\mathrm{MC}} = \frac1{N-1} \sum_{j=1}^{N} (\mathbf X_j-\bar{\mathbf X}) (\mathbf X_j-\bar{\mathbf X})^T \]</p>
+<p>This is compared against the first-order STM prediction,</p>
+<p>\[ P_{\mathrm{STM}}=\Phi P_0\Phi^T \]</p>
+<p>Conceptual illustration of first-order covariance validation against a propagated sample ensemble.</p>
+<p>Agreement between the two approaches supports the validity of the linearized uncertainty model over the investigated propagation interval.</p>
+<p>Significant disagreement may indicate nonlinear effects, incorrect Jacobians, inconsistent coordinate frames, insufficient sampling or process-noise modeling errors.</p>
+</section>
+<section id="c3-23"><h2>23. Propagator Architecture for Spacecraft GNC</h2>
+<p>A practical orbit propagator is more than an integration algorithm.</p>
+<p>It must manage reference frames, epochs, environmental forces, numerical accuracy, uncertainty and operational events.</p>
+<p><strong>Initial state and configuration</strong></p>
+<p>Position · Velocity · Epoch · Mass · Covariance</p>
+<p>Time-system management</p>
+<p>Reference-frame transformations</p>
+<p>Force model</p>
+<p>Central gravity</p>
+<p>Harmonic gravity</p>
+<p>Atmospheric drag</p>
+<p>Solar radiation pressure</p>
+<p>Third-body gravity</p>
+<p>Propulsive acceleration</p>
+<p>Nominal dynamics</p>
+<p>Variational dynamics</p>
+<p><strong>Propagation engine</strong></p>
+<p>Analytical · Universal variables · Numerical integration</p>
+<p><strong>Event detection and numerical health</strong></p>
+<p>Impact · Maneuvers · Eclipse · Solver convergence · State validity</p>
+<p>Ephemeris</p>
+<p>r, v, t</p>
+<p>Sensitivity</p>
+<p>STM</p>
+<p>Uncertainty</p>
+<p>Covariance</p>
+<h3 id="event-detection"><strong>23.1 Event detection</strong></h3>
+<p>Numerical integration should identify physically important events rather than simply continue for a prescribed duration.</p>
+<table>
+<colgroup>
+<col style="width: 28%" />
+<col style="width: 72%" />
+</colgroup>
+<thead>
+<tr class="header">
+<th>Event</th>
+<th>Possible event function</th>
+</tr>
+</thead>
+<tbody>
+<tr class="odd">
+<td>Surface impact</td>
+<td>\(r-R_{\mathrm{body}}=0\)</td>
+</tr>
+<tr class="even">
+<td>Periapsis or apoapsis</td>
+<td>\(\mathbf r\cdot\mathbf v=0\)</td>
+</tr>
+<tr class="odd">
+<td>Equatorial crossing</td>
+<td>\(z=0\)</td>
+</tr>
+<tr class="even">
+<td>Specified altitude</td>
+<td>\(r-R_E-h_{\mathrm{target}}=0\)</td>
+</tr>
+<tr class="odd">
+<td>Rendezvous boundary</td>
+<td>\(\\\|\boldsymbol\rho\\\|-d_{\mathrm{boundary}}=0\)</td>
+</tr>
+<tr class="even">
+<td>Maneuver execution</td>
+<td>\(t-t_{\mathrm{burn}}=0\)</td>
+</tr>
+<tr class="odd">
+<td>Closest approach</td>
+<td>\(\boldsymbol\rho\cdot\dot{\boldsymbol\rho}=0\)</td>
+</tr>
+</tbody>
+</table>
+<p>Crossing direction and event classification must be considered. For example, a stationary relative range can represent either a local minimum or a local maximum.</p>
+<h3 id="maneuver-discontinuities"><strong>23.2 Maneuver discontinuities</strong></h3>
+<p>An impulsive maneuver changes velocity instantaneously:</p>
+<p>\[ \mathbf r^+=\mathbf r^- \]</p>
+<p>\[ \boxed{\mathbf v^+=\mathbf v^-+\Delta\mathbf v} \]</p>
+<p>The propagator should integrate to the maneuver epoch, apply the state discontinuity and restart propagation.</p>
+<p>Finite-duration burns require the thrust acceleration to be incorporated into the governing differential equations.</p>
+</section>
+<section id="c3-24"><h2>24. Applications in Spacecraft Engineering</h2>
+<h3 id="orbit-determination-and-navigation"><strong>24.1 Orbit determination and navigation</strong></h3>
+<p>Orbit determination estimates the spacecraft state using measurements such as GNSS position and velocity, ground-based range and range rate, optical observations and inter-satellite measurements.</p>
+<p>The propagator predicts the state between measurement epochs.</p>
+<p>For an Extended Kalman Filter,</p>
+<p>\[ \hat{\mathbf X}_{k+1}^-= \mathcal F(\hat{\mathbf X}_k^+,t_k,t_{k+1}) \]</p>
+<p>The covariance prediction is</p>
+<p>\[ P_{k+1}^-= \Phi_kP_k^+\Phi_k^T+Q_k \]</p>
+<p>The predicted state and covariance are then corrected using the incoming measurements.</p>
+<p>Propagation errors directly influence navigation accuracy, filter consistency and measurement residuals.</p>
+<h3 id="rendezvous-and-proximity-operations"><strong>24.2 Rendezvous and proximity operations</strong></h3>
+<p>Rendezvous requires prediction of both the target and chaser trajectories.</p>
+<p>\[ \mathbf r_t(t),\quad\mathbf v_t(t) \]</p>
+<p>\[ \mathbf r_c(t),\quad\mathbf v_c(t) \]</p>
+<p>The inertial relative state is</p>
+<p>\[ \boldsymbol\rho=\mathbf r_c-\mathbf r_t \]</p>
+<p>\[ \dot{\boldsymbol\rho}=\mathbf v_c-\mathbf v_t \]</p>
+<p>When transforming into a rotating target-centered frame, the frame rotation must also be included in the relative velocity transformation.</p>
+<p>For close-proximity operations, propagation accuracy affects approach corridors, hold-point prediction, relative navigation, abort trajectories and collision avoidance.</p>
+<p>These formulations will be developed in C.6 — Relative Motion &amp; Rendezvous.</p>
+<h3 id="space-situational-awareness-and-collision-avoidance"><strong>24.3 Space situational awareness and collision avoidance</strong></h3>
+<p>Conjunction assessment requires propagation of the primary spacecraft and secondary space object’s states to a common epoch.</p>
+<p>The relative position is</p>
+<p>\[ \Delta\mathbf r(t)=\mathbf r_1(t)-\mathbf r_2(t) \]</p>
+<p>The relative velocity is</p>
+<p>\[ \Delta\mathbf v(t)=\mathbf v_1(t)-\mathbf v_2(t) \]</p>
+<p>A stationary point of the squared separation satisfies</p>
+<p>\[ \frac{d}{dt} \left( \frac12\\|\Delta\mathbf r\\|^2 \right)=0 \]</p>
+<p>Therefore, a candidate time of closest approach satisfies</p>
+<p>\[ \boxed{ \Delta\mathbf r\cdot\Delta\mathbf v=0 } \]</p>
+<p>A valid minimum must be distinguished from other stationary points and interval boundaries.</p>
+<p>For independent position uncertainties expressed in a common frame,</p>
+<p>\[ P_{\mathrm{rel}}=P_1+P_2 \]</p>
+<p>If the object estimates are correlated,</p>
+<p>\[ P_{\mathrm{rel}} = P_1+P_2-P_{12}-P_{21} \]</p>
+<p>Collision probability calculations additionally require encounter geometry, covariance realism, hard-body radius assumptions and an appropriate probability formulation.</p>
+<p>Pure two-body propagation is generally insufficient for operational conjunction assessment over extended prediction intervals.</p>
+<h3 id="six-degree-of-freedom-spacecraft-simulation"><strong>24.4 Six-degree-of-freedom spacecraft simulation</strong></h3>
+<p>In a coupled spacecraft dynamics model, the translational acceleration may depend on spacecraft attitude.</p>
+<p>\[ \dot{\mathbf r}_I=\mathbf v_I \]</p>
+<p>\[ \boxed{ \dot{\mathbf v}_I = -\frac{\mu}{r_I^3}\mathbf r_I + \frac{C_{I\leftarrow B}\mathbf F_B}{m} + \mathbf a_{\mathrm{pert}} } \]</p>
+<p>The rotational dynamics are</p>
+<p>\[ I_B\dot{\boldsymbol\omega}_B + \boldsymbol\omega_B\times (I_B\boldsymbol\omega_B) = \boldsymbol\tau_B \]</p>
+<p>The attitude-dependent thrust transformation couples rotational motion to orbital propagation.</p>
+<p>For spacecraft using pulse-modulated thrusters, accurate propagation must account for the actual thrust execution interval, actuator dynamics, valve delays and minimum impulse effects.</p>
+<p>This establishes the connection between orbital propagation, attitude dynamics, thruster allocation, actuator modeling and integrated GNC simulation.</p>
+<h3 id="interplanetary-trajectory-design"><strong>24.5 Interplanetary trajectory design</strong></h3>
+<p>Interplanetary propagation involves long-duration trajectory prediction across multiple gravitational environments.</p>
+<p>The universal variable formulation is particularly useful in preliminary trajectory design because it supports bound and unbound conic trajectories.</p>
+<p>Higher-fidelity interplanetary propagation may require planetary ephemerides, multiple gravitational bodies, relativistic corrections, solar radiation pressure and finite-duration propulsion modeling.</p>
+<p>These applications will be developed further in C.7 — Interplanetary Trajectories &amp; Patched-Conic Design.</p>
+</section>
+<section id="c3-25"><h2>25. Engineering Verification and Validation Matrix</h2>
+<p>A comprehensive propagator validation campaign should include nominal, boundary and failure-handling scenarios.</p>
+<div id="lab-checklist" class="lab">
+
+</div>
+<p>Acceptance thresholds must be derived from mission requirements. Checking an item records your selection, not an independently verified test result.</p>
+</section>
+<section id="c3-26"><h2>26. Common Implementation Errors and Debugging</h2>
+<table>
+<colgroup>
+<col style="width: 33%" />
+<col style="width: 33%" />
+<col style="width: 32%" />
+</colgroup>
+<thead>
+<tr class="header">
+<th>Implementation error</th>
+<th>Possible consequence</th>
+<th>Recommended check</th>
+</tr>
+</thead>
+<tbody>
+<tr class="odd">
+<td>Mixing degrees and radians</td>
+<td>Incorrect anomaly evolution</td>
+<td>Enforce internal radian convention</td>
+</tr>
+<tr class="even">
+<td>Mixing metres and kilometres</td>
+<td>Incorrect gravitational acceleration</td>
+<td>Enforce consistent unit system</td>
+</tr>
+<tr class="odd">
+<td>Incorrect gravitational parameter</td>
+<td>Incorrect orbital period</td>
+<td>Verify central-body constants</td>
+</tr>
+<tr class="even">
+<td>Incorrect anomaly quadrant</td>
+<td>Wrong orbital position</td>
+<td>Use <code>atan2</code></td>
+</tr>
+<tr class="odd">
+<td>Incorrect anomaly wrapping</td>
+<td>Wrong time of flight</td>
+<td>Preserve revolution count</td>
+</tr>
+<tr class="even">
+<td>Poor Newton initial guess</td>
+<td>Slow convergence or divergence</td>
+<td>Safeguarded iteration</td>
+</tr>
+<tr class="odd">
+<td>Missing maximum iteration limit</td>
+<td>Solver execution failure</td>
+<td>Add deterministic termination</td>
+</tr>
+<tr class="even">
+<td>Direct Stumpff evaluation near zero</td>
+<td>Floating-point cancellation</td>
+<td>Use stable series evaluation</td>
+</tr>
+<tr class="odd">
+<td>Incorrect sign of semi-major axis</td>
+<td>Hyperbolic propagation failure</td>
+<td>Document signed-axis convention</td>
+</tr>
+<tr class="even">
+<td>Excessively large integration step</td>
+<td>Artificial orbital drift</td>
+<td>Step-size convergence study</td>
+</tr>
+<tr class="odd">
+<td>Inappropriate absolute tolerances</td>
+<td>Unequal position and velocity accuracy</td>
+<td>Component-scaled tolerances</td>
+</tr>
+<tr class="even">
+<td>Missing force-model derivatives</td>
+<td>Incorrect STM</td>
+<td>Finite-difference verification</td>
+</tr>
+<tr class="odd">
+<td>Treating \(f,g\) as the complete STM</td>
+<td>Incorrect covariance propagation</td>
+<td>Include state sensitivities</td>
+</tr>
+<tr class="even">
+<td>Incorrect process-noise discretization</td>
+<td>Unrealistic covariance growth</td>
+<td>Verify continuous-to-discrete mapping</td>
+</tr>
+<tr class="odd">
+<td>Inconsistent coordinate frames</td>
+<td>Incorrect relative states</td>
+<td>Explicit frame definitions</td>
+</tr>
+<tr class="even">
+<td>Epoch mismatch</td>
+<td>Along-track prediction error</td>
+<td>Time synchronization checks</td>
+</tr>
+<tr class="odd">
+<td>Ignoring maneuver discontinuities</td>
+<td>Incorrect burn execution</td>
+<td>Event-based integration</td>
+</tr>
+<tr class="even">
+<td>Ignoring Earth intersection</td>
+<td>Nonphysical trajectory continuation</td>
+<td>Surface-impact detection</td>
+</tr>
+<tr class="odd">
+<td>Checking only energy conservation</td>
+<td>Undetected orbital phase error</td>
+<td>Independent state comparison</td>
+</tr>
+</tbody>
+</table>
+</section>
+<section id="c3-27"><h2>27. Consolidated Mathematical Reference</h2>
+<table>
+<colgroup>
+<col style="width: 31%" />
+<col style="width: 68%" />
+</colgroup>
+<thead>
+<tr class="header">
+<th>Quantity</th>
+<th>Governing equation</th>
+</tr>
+</thead>
+<tbody>
+<tr class="odd">
+<td>Mean motion</td>
+<td>\(n=\sqrt{\mu/a^3}\)</td>
+</tr>
+<tr class="even">
+<td>Orbital period</td>
+<td>\(T=2\pi/n\)</td>
+</tr>
+<tr class="odd">
+<td>Mean anomaly propagation</td>
+<td>\(M=M_0+n\Delta t\)</td>
+</tr>
+<tr class="even">
+<td>Elliptical Kepler equation</td>
+<td>\(M=E-e\sin E\)</td>
+</tr>
+<tr class="odd">
+<td>Elliptical radial distance</td>
+<td>\(r=a(1-e\cos E)\)</td>
+</tr>
+<tr class="even">
+<td>True anomaly rate</td>
+<td>\(\dot\nu=h/r^2\)</td>
+</tr>
+<tr class="odd">
+<td>Eccentric anomaly rate</td>
+<td>\(\dot E=n/(1-e\cos E)\)</td>
+</tr>
+<tr class="even">
+<td>Hyperbolic Kepler equation</td>
+<td>\(M_h=e\sinh H-H\)</td>
+</tr>
+<tr class="odd">
+<td>Hyperbolic radial distance</td>
+<td>\(r=\|a\|(e\cosh H-1)\)</td>
+</tr>
+<tr class="even">
+<td>Barker’s equation</td>
+<td>\(t-\tau=\frac12\sqrt{p^3/\mu}(D+D^3/3)\)</td>
+</tr>
+<tr class="odd">
+<td>Reciprocal semi-major axis</td>
+<td>\(\alpha=2/r_0-v_0^2/\mu\)</td>
+</tr>
+<tr class="even">
+<td>Universal argument</td>
+<td>\(z=\alpha\chi^2\)</td>
+</tr>
+<tr class="odd">
+<td>Lagrange position propagation</td>
+<td>\(\mathbf r=f\mathbf r_0+g\mathbf v_0\)</td>
+</tr>
+<tr class="even">
+<td>Lagrange velocity propagation</td>
+<td>\(\mathbf v=\dot f\mathbf r_0+\dot g\mathbf v_0\)</td>
+</tr>
+<tr class="odd">
+<td>Lagrange identity</td>
+<td>\(f\dot g-\dot f g=1\)</td>
+</tr>
+<tr class="even">
+<td>Numerical state equation</td>
+<td>\(\dot{\mathbf X}=\mathbf F(t,\mathbf X)\)</td>
+</tr>
+<tr class="odd">
+<td>STM definition</td>
+<td>\(\Phi=\partial\mathbf X(t)/\partial\mathbf X_0\)</td>
+</tr>
+<tr class="even">
+<td>STM propagation</td>
+<td>\(\dot\Phi=A\Phi\)</td>
+</tr>
+<tr class="odd">
+<td>Covariance propagation</td>
+<td>\(P=\Phi P_0\Phi^T+Q_d\)</td>
+</tr>
+<tr class="even">
+<td>Specific orbital energy</td>
+<td>\(\varepsilon=v^2/2-\mu/r\)</td>
+</tr>
+<tr class="odd">
+<td>Specific angular momentum</td>
+<td>\(\mathbf h=\mathbf r\times\mathbf v\)</td>
+</tr>
+<tr class="even">
+<td>Eccentricity vector</td>
+<td>\(\mathbf e=(\mathbf v\times\mathbf h)/\mu-\hat{\mathbf r}\)</td>
+</tr>
+</tbody>
+</table>
+</section>
+<section id="c3-28"><h2>28. Summary — What C.3 Established</h2>
+<ul>
+<li>Orbital geometry alone cannot determine spacecraft position at a future epoch.</li>
+<li>Time systems, reference epochs and timestamp consistency are fundamental to accurate spacecraft navigation.</li>
+<li>True anomaly represents the physical angular position of the spacecraft.</li>
+<li>Eccentric anomaly provides an auxiliary geometric parameter for elliptical motion.</li>
+<li>Mean anomaly establishes the uniform time evolution of elliptical orbital phase.</li>
+<li>Kepler’s equation connects elapsed time to orbital position through conservation of swept area.</li>
+<li>Newton–Raphson and safeguarded root-solving methods provide numerical solutions to Kepler’s equation.</li>
+<li>Hyperbolic anomaly extends time-dependent propagation to unbound trajectories.</li>
+<li>Barker’s equation provides the corresponding formulation for parabolic motion.</li>
+<li>Time-of-flight equations determine the elapsed time between specified positions along a known orbit.</li>
+<li>Lagrange \(f\) and \(g\) coefficients provide direct Cartesian state propagation.</li>
+<li>Universal variables unify elliptical, parabolic and hyperbolic propagation.</li>
+<li>Stumpff functions provide continuous mathematical representations across different conic regimes.</li>
+<li>Analytical propagation provides efficient solutions for idealized orbital dynamics.</li>
+<li>Numerical integration supports higher-fidelity force models, perturbations, thrust and coupled spacecraft dynamics.</li>
+<li>Integration accuracy depends on numerical method, step size, tolerance, force-model fidelity and propagation duration.</li>
+<li>The state transition matrix describes the evolution of small initial-state perturbations.</li>
+<li>Covariance propagation connects nominal trajectory prediction with navigation uncertainty.</li>
+<li>Energy, angular momentum, eccentricity, period closure and independent reference comparisons provide essential numerical verification metrics.</li>
+<li>STM verification and Monte Carlo analysis establish confidence in uncertainty propagation.</li>
+<li>Orbit propagation forms a common mathematical foundation for spacecraft navigation, orbit determination, rendezvous, collision avoidance, SSA and interplanetary mission design.</li>
+</ul>
+</section>
+<section id="key-takeaway"><h2>Key Takeaway</h2>
+<p>Orbit propagation transforms orbital mechanics from a static description of trajectory geometry into a predictive dynamical framework.</p>
+<p>A complete spacecraft orbit propagation system must answer four fundamental questions:</p>
+<p>\[ \boxed{ \begin{aligned} &amp;\text{Where will the spacecraft be?}\\\ &amp;\text{What will its velocity be?}\\\ &amp;\text{How will its uncertainty evolve?}\\\ &amp;\text{How reliable is the prediction?} \end{aligned} } \]</p>
+<p>The first two questions are addressed through Keplerian or numerical state propagation.</p>
+<p>The third is addressed through variational dynamics, state transition matrices and covariance propagation.</p>
+<p>The fourth requires rigorous numerical verification, physical-model validation and uncertainty assessment.</p>
+<p>Together, these establish the foundation for operational spacecraft guidance, navigation and control.</p>
+</section></article><section class="next-domain-links"><h2>Continue in Domain C</h2><p><a href="domain-c2-orbital-geometry-coes-state-transformations.html">&larr; C.2 Orbital Geometry, COEs &amp; State Transformations</a></p><p><a href="domain-c4-perturbation-theory-secular-effects.html">C.4 Perturbation Theory &amp; Secular Effects &rarr;</a></p><p>C.4 extends ideal two-body propagation to realistic spacecraft trajectories through nonspherical gravity, drag, solar radiation pressure, third-body perturbations and secular evolution.</p></section></main><footer class="site-footer"><p>&copy; 2025 Interactive GNC &amp; Space Mechanics</p></footer><script>const checks=[["C3-V01 \u2014 Circular orbit", "Analytical position and velocity agreement"], ["C3-V02 \u2014 Low-eccentricity ellipse", "Keplerian reference agreement"], ["C3-V03 \u2014 Highly eccentric ellipse", "Stable periapsis propagation"], ["C3-V04 \u2014 Near-parabolic bound orbit", "Stable limiting behavior"], ["C3-V05 \u2014 Parabolic trajectory", "Barker equation agreement"], ["C3-V06 \u2014 Hyperbolic trajectory", "Hyperbolic Kepler agreement"], ["C3-V07 \u2014 Near-parabolic escape", "Universal-variable continuity"], ["C3-V08 \u2014 Zero propagation interval", "Exact initial-state recovery"], ["C3-V09 \u2014 Negative propagation time", "Backward propagation validity"], ["C3-V10 \u2014 Multiple orbital revolutions", "Correct phase and revolution handling"], ["C3-V11 \u2014 Energy conservation", "Bounded numerical invariant error"], ["C3-V12 \u2014 Angular momentum conservation", "Magnitude and direction consistency"], ["C3-V13 \u2014 Eccentricity conservation", "Eccentricity-vector consistency"], ["C3-V14 \u2014 Lagrange coefficient identity", "f\u0121 \u2212 f\u0307g = 1"], ["C3-V15 \u2014 Step-size convergence", "Expected numerical convergence order"], ["C3-V16 \u2014 Forward\u2013backward propagation", "Initial-state recovery"], ["C3-V17 \u2014 STM finite-difference comparison", "Correct state sensitivities"], ["C3-V18 \u2014 STM composition", "Transition matrix consistency"], ["C3-V19 \u2014 Covariance propagation", "Symmetry and positive semidefiniteness"], ["C3-V20 \u2014 Monte Carlo comparison", "First-order covariance validity"], ["C3-V21 \u2014 Earth-intersecting trajectory", "Correct impact-event handling"], ["C3-V22 \u2014 Invalid input state", "Controlled rejection and health reporting"], ["C3-V23 \u2014 Impulsive maneuver", "Correct velocity discontinuity"], ["C3-V24 \u2014 Finite-duration thrust", "Correct force and time integration"], ["C3-V25 \u2014 Time and frame consistency", "Correct epoch and coordinate handling"]];
+'use strict';
+const mu=398600.4418, RE=6378.137, D=Math.PI/180, T=2*Math.PI, wrap=x=>((x%T)+T)%T, fmt=(x,n=6)=>Number(x).toFixed(n), exp=x=>x.toExponential(3);
+function solve(M,e,guess='safe'){let lo=M-e,hi=M+e,E=guess==='pi'?Math.PI:guess==='improved'?M+e*Math.sin(M):M,rows=[];for(let i=0;i<60;i++){let F=E-e*Math.sin(E)-M,d=-F/(1-e*Math.cos(E));rows.push([i,E/D,F,d]);if(Math.abs(F)<1e-13&&Math.abs(d)<1e-12)return {E,rows,ok:true};if(F>0)hi=E;else lo=E;let next=E+d;if(guess==='safe'&&!(next>lo&&next<hi))next=(lo+hi)/2;if(!Number.isFinite(next))break;E=next;}return {E,rows,ok:false};}
+const Efrom=(nu,e)=>Math.atan2(Math.sqrt(1-e*e)*Math.sin(nu),e+Math.cos(nu));
+const nuFrom=(E,e)=>Math.atan2(Math.sqrt(1-e*e)*Math.sin(E),Math.cos(E)-e);
+function state(a,e,E){let b=Math.sqrt(1-e*e),r=a*(1-e*Math.cos(E)),k=Math.sqrt(mu*a)/r;return [a*(Math.cos(E)-e),a*b*Math.sin(E),-k*Math.sin(E),k*b*Math.cos(E)];}
+function stump(z){if(Math.abs(z)<.1){let c=.5,s=1/6,tc=c,ts=s;for(let j=1;j<15;j++){tc*=-z/((2*j+1)*(2*j+2));ts*=-z/((2*j+2)*(2*j+3));c+=tc;s+=ts;}return [c,s];}let x=Math.sqrt(Math.abs(z));return z>0?[(1-Math.cos(x))/z,(x-Math.sin(x))/x**3]:[(Math.cosh(x)-1)/(-z),(Math.sinh(x)-x)/x**3];}
+function lab(id,title,spec,fn){let el=document.getElementById('lab-'+id);el.innerHTML='<h3>'+title+'</h3>';let inputs={};for(let [key,label,min,max,step,val] of spec){let l=document.createElement('label');l.textContent=label+' ';let o=document.createElement('output');l.append(o);let input=document.createElement('input');Object.assign(input,{type:'range',min,max,step,value:val});l.append(input);el.append(l);inputs[key]={input,o,val};input.addEventListener('input',update);}let svg=document.createElementNS('http://www.w3.org/2000/svg','svg');svg.setAttribute('viewBox','0 0 600 340');svg.setAttribute('role','img');svg.setAttribute('aria-label',title+' plot');el.append(svg);let pre=document.createElement('pre');pre.setAttribute('aria-live','polite');el.append(pre);let reset=document.createElement('button');reset.textContent='Reset';reset.type='button';el.append(reset);reset.onclick=()=>{Object.values(inputs).forEach(x=>x.input.value=x.val);update();};function update(){let p={};for(let [k,x] of Object.entries(inputs)){p[k]=+x.input.value;x.o.textContent=x.input.value;}try{svg.innerHTML='';pre.textContent=fn(p,svg);svg.style.display=svg.innerHTML?'block':'none';}catch(e){pre.textContent='Calculation failed: '+e.message;}}update();return {el,inputs,update};}
+function plot(svg,series,marks=[],equal=false){let pts=series.flatMap(s=>s.p).concat(marks.map(m=>m.p)).filter(p=>p.every(Number.isFinite));let xs=pts.map(p=>p[0]),ys=pts.map(p=>p[1]),xmin=Math.min(...xs),xmax=Math.max(...xs),ymin=Math.min(...ys),ymax=Math.max(...ys),dx=xmax-xmin||1,dy=ymax-ymin||1;if(equal){let q=Math.max(dx/540,dy/280);dx=q*540;dy=q*280;let cx=(xmin+xmax)/2,cy=(ymin+ymax)/2;xmin=cx-dx/2;ymin=cy-dy/2;}let xy=p=>[30+540*(p[0]-xmin)/dx,310-280*(p[1]-ymin)/dy];svg.innerHTML='<rect x="30" y="30" width="540" height="280" fill="none" stroke="#94a3b8"/>'+series.map(s=>`<polyline points="${s.p.map(p=>xy(p).join(',')).join(' ')}" fill="none" stroke="${s.c}" stroke-width="2"/>`).join('')+marks.map(m=>{let [x,y]=xy(m.p);return `<circle cx="${x}" cy="${y}" r="5" fill="${m.c||'#dc2626'}"/><text x="${x+8}" y="${y-8}" font-size="12" fill="currentColor">${m.label||''}</text>`;}).join('')+series.map((s,i)=>`<text x="${35+i*140}" y="18" font-size="12" fill="${s.c}">${s.label||''}</text>`).join('');}
+const curve=(a,e)=>Array.from({length:241},(_,i)=>state(a,e,T*i/240).slice(0,2));
+lab('timing','Timing-error laboratory',[['ms','Timestamp error (ms)',0,100,0.1,1]],p=>`Position error: ${fmt(7.6*p.ms,3)} m\nTiming error: ${fmt(p.ms/1000)} s`);
+lab('geometry','Eccentric anomaly geometry',[['e','Eccentricity',0,.95,.01,.55],['E','Eccentric anomaly (deg)',0,360,1,65]],(p,s)=>{let E=p.E*D,e=p.e;plot(s,[{p:curve(1,e),c:'#168b80',label:'Ellipse'},{p:Array.from({length:241},(_,i)=>[Math.cos(T*i/240)-e,Math.sin(T*i/240)]),c:'#64748b',label:'Auxiliary circle'}],[{p:[0,0],label:'Focus'},{p:[-e,0],label:'Center'},{p:state(1,e,E).slice(0,2),label:'Spacecraft'},{p:[Math.cos(E)-e,Math.sin(E)],label:'Auxiliary point'}],true);return `E: ${p.E} deg\nTrue anomaly: ${fmt(wrap(nuFrom(E,e))/D,3)} deg\nMean anomaly: ${fmt((E-e*Math.sin(E))/D,3)} deg`;});
+lab('anomalies','Anomaly evolution',[['e','Eccentricity',0,.98,.01,.65]],(p,s)=>{let data=Array.from({length:201},(_,i)=>{let M=T*i/200,E=solve(M,p.e).E,nu=i===200?T:wrap(nuFrom(E,p.e));return [i/200,M/D,E/D,nu/D];});plot(s,[1,2,3].map((j,i)=>({p:data.map(x=>[x[0],x[j]]),c:['#2563eb','#168b80','#dc2626'][i],label:['Mean M','Eccentric E','True nu'][i]})));return 'Horizontal axis: elapsed fraction of period (0–1). Vertical axis: anomaly (0–360 deg).';});
+let guess='mean';let nl=lab('newton','Newton–Raphson convergence',[['e','Eccentricity',0,.999,.001,.7],['M','Mean anomaly (deg)',0,360,.1,40]],p=>{let q=solve(p.M*D,p.e,guess);return `Status: ${q.ok?'Converged':'Not converged'}\nE = ${fmt(q.E/D,8)} deg\nIteration | E (deg) | residual (rad) | correction (rad)\n`+q.rows.map(r=>`${r[0]} | ${fmt(r[1])} | ${exp(r[2])} | ${exp(r[3])}`).join('\n');});let sel=document.createElement('select');sel.setAttribute('aria-label','Initial guess');for(let [v,t] of [['mean','E0 = M'],['improved','E0 = M + e sin M'],['pi','E0 = pi'],['safe','Safeguarded Newton']])sel.add(new Option(t,v));nl.el.insertBefore(sel,nl.el.querySelector('svg'));sel.onchange=()=>{guess=sel.value;nl.update();};
+lab('hyper','Hyperbolic motion',[['e','Eccentricity',1.01,4,.01,1.6],['H','Hyperbolic anomaly',-2,2,.01,.8]],(p,s)=>{let f=H=>[(p.e-Math.cosh(H))/(p.e-1),Math.sqrt(p.e*p.e-1)*Math.sinh(H)/(p.e-1)],pt=f(p.H);plot(s,[{p:Array.from({length:201},(_,i)=>f(-2+4*i/200)),c:'#168b80',label:'Hyperbola'}],[{p:[0,0],label:'Focus'},{p:pt,label:'Spacecraft'}],true);return `Mean anomaly: ${fmt(p.e*Math.sinh(p.H)-p.H)}\nr/rp: ${fmt(Math.hypot(...pt))}\nTrue anomaly: ${fmt(Math.atan2(pt[1],pt[0])/D,3)} deg\nAsymptote: ${fmt(Math.acos(-1/p.e)/D,3)} deg`;});
+lab('tof','Elliptical time of flight',[['a','Semi-major axis (km)',7000,50000,100,12000],['e','Eccentricity',0,.95,.01,.4],['u','Initial true anomaly (deg)',0,360,1,0],['v','Final true anomaly (deg)',0,360,1,90],['N','Additional revolutions',0,3,1,0]],p=>{let m=x=>{let E=Efrom(x*D,p.e);return E-p.e*Math.sin(E);},n=Math.sqrt(mu/p.a**3),dm=wrap(m(p.v)-m(p.u))+T*p.N;return `Time of flight: ${fmt(dm/n/60,3)} min\nPeriod: ${fmt(T/n/60,3)} min\nMean anomaly change: ${fmt(dm/D,3)} deg\nPeriapsis altitude: ${fmt(p.a*(1-p.e)-RE,3)} km${p.a*(1-p.e)<RE?'\nWarning: conic intersects Earth.':''}`;});
+lab('stumpff','Stumpff functions',[['z','Argument z',-20,20,.01,0]],(p,s)=>{let data=Array.from({length:201},(_,i)=>{let z=-20+i*.2;return [z,...stump(z)];});plot(s,[{p:data.map(x=>[x[0],x[1]]),c:'#168b80',label:'C(z)'},{p:data.map(x=>[x[0],x[2]]),c:'#2563eb',label:'S(z)'}],stump(p.z).map(y=>({p:[p.z,y]})));return `C(z) = ${fmt(stump(p.z)[0],9)}\nS(z) = ${fmt(stump(p.z)[1],9)}`;});
+const add=(x,y,h)=>x.map((v,i)=>v+h*y[i]),acc=x=>{let r=Math.hypot(x[0],x[1]),k=-mu/r**3;return [k*x[0],k*x[1]];},der=x=>[x[2],x[3],...acc(x)],energy=x=>(x[2]**2+x[3]**2)/2-mu/Math.hypot(x[0],x[1]),ang=x=>x[0]*x[3]-x[1]*x[2];
+function step(x,h,m){let k=der(x);if(m==='Euler')return add(x,k,h);if(m==='RK4'){let b=der(add(x,k,h/2)),c=der(add(x,b,h/2)),d=der(add(x,c,h));return x.map((v,i)=>v+h*(k[i]+2*b[i]+2*c[i]+d[i])/6);}let a=acc(x),r=x.slice(0,2).map((v,i)=>v+h*x[i+2]+h*h*a[i]/2),b=acc(r);return [...r,...x.slice(2).map((v,i)=>v+h*(a[i]+b[i])/2)];}
+const R=RE+450,n0=Math.sqrt(mu/R**3),vc=Math.sqrt(mu/R),period=T/n0,exact=t=>[R*Math.cos(n0*t),R*Math.sin(n0*t),-vc*Math.sin(n0*t),vc*Math.cos(n0*t)];
+lab('integrator','Numerical integration comparison',[['h','Nominal step (s)',5,180,5,60],['rev','Revolutions',1,10,1,3]],(p,s)=>{let N=Math.ceil(p.rev*period/p.h),h=p.rev*period/N,x0=exact(0),series=[{p:curve(R,0),c:'#64748b',label:'Exact'}],lines=[];for(let [m,c] of [['Euler','#dc2626'],['RK4','#2563eb'],['Verlet','#168b80']]){let x=x0.slice(),pts=[x.slice(0,2)],ee=0,hh=0,err=0;for(let i=1;i<=N;i++){x=step(x,h,m);let ref=exact(i*h);err=Math.hypot(x[0]-ref[0],x[1]-ref[1]);ee=Math.max(ee,Math.abs((energy(x)-energy(x0))/energy(x0)));hh=Math.max(hh,Math.abs((ang(x)-ang(x0))/ang(x0)));if(i%Math.ceil(N/500)===0||i===N)pts.push(x.slice(0,2));}series.push({p:pts,c,label:m});lines.push(`${m}: final position error ${fmt(err*1000,3)} m | max energy ${exp(ee)} | max h ${exp(hh)}`);}plot(s,series,[],true);return `Actual step: ${fmt(h)} s; steps: ${N}\n`+lines.join('\n');});
+lab('covariance','Covariance growth',[['r','Initial position sigma (m)',.1,20,.1,2],['v','Initial velocity sigma (mm/s)',1,100,1,20],['q','Acceleration noise (10^-6 m²/s³)',0,10,.1,1],['t','Elapsed time (s)',0,600,1,120]],(p,s)=>{let v=(p.v/1000)**2,q=p.q*1e-6,f=t=>[p.r**2+t*t*v+q*t**3/3,v+q*t,t*v+q*t*t/2],a=f(p.t);plot(s,[{p:Array.from({length:101},(_,i)=>[p.t*i/100,Math.sqrt(f(p.t*i/100)[0])]),c:'#168b80',label:'Position sigma (m)'}]);return `Position sigma: ${fmt(Math.sqrt(a[0]),3)} m\nVelocity sigma: ${fmt(1000*Math.sqrt(a[1]),3)} mm/s\nCorrelation: ${fmt(a[2]/Math.sqrt(a[0]*a[1]),4)}\nGrowth: ${fmt(Math.sqrt(a[0])/p.r,3)} x`;});
+let ol=lab('orbit','Integrated Keplerian propagation',[['a','Semi-major axis (km)',7000,50000,100,10000],['e','Eccentricity',0,.98,.001,.3],['nu','Initial true anomaly (deg)',0,360,1,0],['phase','Elapsed time (% period)',0,200,.1,25]],(p,s)=>{let E0=Efrom(p.nu*D,p.e),M=E0-p.e*Math.sin(E0)+T*p.phase/100,E=solve(M,p.e).E,x=state(p.a,p.e,E),n=Math.sqrt(mu/p.a**3);plot(s,[{p:curve(p.a,p.e),c:'#168b80',label:'Orbit'},{p:curve(RE,0),c:'#64748b',label:'Earth'}],[{p:x.slice(0,2),label:'Spacecraft'},{p:[0,0],label:'Focus'}],true);return `Elapsed: ${fmt(T*p.phase/100/n/60,3)} min | Period: ${fmt(T/n/60,3)} min\nRadius: ${fmt(Math.hypot(...x.slice(0,2)))} km | Speed: ${fmt(Math.hypot(...x.slice(2)))} km/s\nM: ${fmt(M/D,3)} deg | E: ${fmt(E/D,3)} deg | nu: ${fmt(wrap(nuFrom(E,p.e))/D,3)} deg\nPosition (km): ${x.slice(0,2).map(v=>fmt(v)).join(', ')}\nVelocity (km/s): ${x.slice(2).map(v=>fmt(v,8)).join(', ')}\nPeriapsis / apoapsis altitude: ${fmt(p.a*(1-p.e)-RE,3)} / ${fmt(p.a*(1+p.e)-RE,3)} km\nKepler residual: ${exp(E-p.e*Math.sin(E)-M)} rad\nEnergy residual: ${exp(energy(x)+mu/(2*p.a))} km²/s²\nAngular momentum residual: ${exp(ang(x)-Math.sqrt(mu*p.a*(1-p.e*p.e)))} km²/s${p.a*(1-p.e)<RE?'\nWarning: mathematical conic intersects Earth; no impact stopping in this demo.':''}`;});let play=document.createElement('button');play.textContent='Start / pause';ol.el.append(play);let timer=null;play.onclick=()=>{if(timer){clearInterval(timer);timer=null;}else timer=setInterval(()=>{let x=ol.inputs.phase.input;x.value=(+x.value+.5)%200;ol.update();},50);};let presets=document.createElement('select');presets.setAttribute('aria-label','Orbit scenario');for(let [v,t] of [['10000,.3','Custom example'],['6828.137,0','450 km circular LEO'],['12000,.4','Elliptical Earth orbit'],['42164,0','Geosynchronous radius'],['42000,.8','Highly eccentric']])presets.add(new Option(t,v));ol.inputs.a.input.min=6500;ol.inputs.a.input.step='any';ol.el.prepend(presets);presets.onchange=()=>{let [a,e]=presets.value.split(',');ol.inputs.a.input.value=a;ol.inputs.e.input.value=e;ol.update();};
+lab('circular','Analytical circular benchmark',[['t','Propagation time (s)',0,12000,1,600]],(p,s)=>{let x=exact(p.t);plot(s,[{p:curve(R,0),c:'#168b80',label:'Circular orbit'}],[{p:x.slice(0,2),label:'Spacecraft'},{p:[0,0],label:'Earth center'}],true);return `Position (km): ${x.slice(0,2).map(v=>fmt(v)).join(', ')}\nVelocity (km/s): ${x.slice(2).map(v=>fmt(v,8)).join(', ')}\nRadius: ${R} km\nSpeed: ${fmt(vc,9)} km/s\nMean motion: ${fmt(n0,12)} rad/s\nPeriod: ${fmt(period/60,9)} min\nEnergy: ${fmt(energy(x),9)} km²/s²\nAngular momentum: ${fmt(ang(x),9)} km²/s`;});
+let cl=document.getElementById('lab-checklist'),count=document.createElement('p');cl.append(count);function tally(){count.textContent=cl.querySelectorAll('input:checked').length+' / '+checks.length+' selected (not verified)';}for(let [title,desc] of checks){let l=document.createElement('label'),i=document.createElement('input');i.type='checkbox';i.onchange=tally;l.append(i,document.createTextNode(' '+title+' — '+desc));cl.append(l);}let copy=document.createElement('button');copy.textContent='Copy checklist';copy.onclick=async()=>{try{await navigator.clipboard.writeText([...cl.querySelectorAll('label')].map(l=>(l.querySelector('input').checked?'[x] ':'[ ] ')+l.textContent.trim()).join('\n'));}catch(e){count.textContent='Clipboard unavailable; select and copy checklist manually.';}};cl.append(copy);tally();
+
+</script></body></html>
